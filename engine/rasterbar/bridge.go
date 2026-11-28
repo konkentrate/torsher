@@ -88,7 +88,7 @@ func (s *Session) Close() {
 	}
 }
 
-func (s *Session) Add(metainfo []byte, savePath string, selected, high, low []int, paused bool) (int, error) {
+func (s *Session) Add(metainfo []byte, savePath string, selected, high, low []int, paused, private bool) (int, error) {
 	if len(metainfo) == 0 {
 		return 0, errors.New("empty metainfo")
 	}
@@ -105,7 +105,7 @@ func (s *Session) Add(metainfo []byte, savePath string, selected, high, low []in
 	var errbuf [1024]C.char
 	id := C.lt_add_torrent(s.ptr, (*C.char)(meta), C.int(len(metainfo)), dir,
 		sel, C.int(len(selected)), highPtr, C.int(len(high)), lowPtr, C.int(len(low)),
-		boolInt(paused), &errbuf[0], C.int(len(errbuf)))
+		boolInt(paused), boolInt(private), &errbuf[0], C.int(len(errbuf)))
 	if id <= 0 {
 		return 0, errors.New(C.GoString(&errbuf[0]))
 	}

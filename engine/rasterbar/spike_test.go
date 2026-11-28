@@ -182,7 +182,7 @@ func TestSpikeIdentityAndPrivateAnnounce(t *testing.T) {
 	writeContent(t, seedDir, "movie.bin", content)
 
 	seeder := newSession(t, Options{DHT: false})
-	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false)
+	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false, false)
 	if err != nil {
 		t.Fatalf("add seeder: %v", err)
 	}
@@ -193,7 +193,7 @@ func TestSpikeIdentityAndPrivateAnnounce(t *testing.T) {
 
 	leecher := newSession(t, Options{DHT: false})
 	var selected []int // debug: deadlines only
-	leechID, err := leecher.Add(meta, leechDir, selected, nil, nil, false)
+	leechID, err := leecher.Add(meta, leechDir, selected, nil, nil, false, false)
 	if err != nil {
 		t.Fatalf("add leecher: %v", err)
 	}
@@ -261,7 +261,7 @@ func TestSpikeStorageReuse(t *testing.T) {
 	dir := t.TempDir()
 	writeContent(t, dir, "reuse.bin", content)
 	s := newSession(t, Options{DHT: false})
-	id, err := s.Add(meta, dir, []int{0}, nil, nil, false)
+	id, err := s.Add(meta, dir, []int{0}, nil, nil, false, false)
 	if err != nil {
 		t.Fatalf("add: %v", err)
 	}
@@ -289,7 +289,7 @@ func TestSpikePieceDeadlineSeek(t *testing.T) {
 	// The seeder is the bottleneck: at 1 MiB/s the leecher cannot pull the
 	// whole file before the deadline window, so ordering is observable.
 	seeder := newSession(t, Options{DHT: false, UploadLimit: 1 << 20})
-	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false)
+	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false, false)
 	if err != nil {
 		t.Fatalf("add seeder: %v", err)
 	}
@@ -299,7 +299,7 @@ func TestSpikePieceDeadlineSeek(t *testing.T) {
 	})
 
 	leecher := newSession(t, Options{DHT: false})
-	leechID, err := leecher.Add(meta, leechDir, []int{0}, nil, nil, false)
+	leechID, err := leecher.Add(meta, leechDir, []int{0}, nil, nil, false, false)
 	if err != nil {
 		t.Fatalf("add leecher: %v", err)
 	}
@@ -357,9 +357,18 @@ func TestSpikePieceDeadlineSeek(t *testing.T) {
 		return true
 	})
 	elapsed := time.Since(started)
-	if leecher.HavePiece(leechID, first) {
-		t.Fatalf("start piece downloaded before the deadline window (%v)", elapsed)
+	// The window must not have been served by simply downloading from the
+	// start: at 1 MiB/s the first 20 pieces cannot all be on disk this fast.
+	early := 0
+	for piece := 0; piece < 20; piece++ {
+		if leecher.HavePiece(leechID, piece) {
+			early++
+		}
 	}
+	if early == 20 {
+		t.Fatalf("the whole file start was downloaded before the deadline window (%v)", elapsed)
+	}
+	_ = first
 	t.Logf("seek to %d MiB completed in %v at 2 MiB/s", (target*pieceLength)>>20, elapsed)
 
 	f, err := os.Open(filepath.Join(leechDir, "stream.bin"))

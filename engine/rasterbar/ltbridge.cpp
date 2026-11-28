@@ -139,7 +139,7 @@ void lt_session_delete(lt_session* s) {
 
 int lt_add_torrent(lt_session* s, const char* metainfo, int len, const char* save_path,
 	const int* selected, int nsel, const int* high, int nhigh, const int* low, int nlow,
-	int paused, char* err, int errlen) {
+	int paused, int private_torrent, char* err, int errlen) {
 	if (s == nullptr || metainfo == nullptr || len <= 0 || save_path == nullptr) {
 		set_err(err, errlen, "invalid arguments");
 		return 0;
@@ -206,6 +206,17 @@ int lt_add_torrent(lt_session* s, const char* metainfo, int len, const char* sav
 		std::vector<lt::download_priority_t> lp(priority.size());
 		for (size_t i = 0; i < priority.size(); ++i) lp[i] = lt::download_priority_t(static_cast<unsigned char>(priority[i]));
 		if (!lp.empty()) handle.prioritize_files(lp);
+		if (private_torrent) {
+			// libtorrent merges trackers from the torrent_info; a private
+			// torrent must announce through exactly one endpoint.
+			std::vector<lt::announce_entry> primary;
+			if (!atp.trackers.empty()) {
+				lt::announce_entry entry(atp.trackers.front());
+				entry.tier = 0;
+				primary.push_back(entry);
+			}
+			handle.replace_trackers(primary);
+		}
 
 		std::lock_guard<std::mutex> lock(s->mu);
 		int id = s->next_id++;

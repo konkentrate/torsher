@@ -49,7 +49,7 @@ void lt_session_delete(lt_session* s);
    Returns a positive handle id or 0 on failure. */
 int lt_add_torrent(lt_session* s, const char* metainfo, int len, const char* save_path,
 	const int* selected, int nsel, const int* high, int nhigh, const int* low, int nlow,
-	int paused, char* err, int errlen);
+	int paused, int private_torrent, char* err, int errlen);
 
 int lt_add_magnet(lt_session* s, const char* magnet, const char* save_path, int paused,
 	char* err, int errlen);

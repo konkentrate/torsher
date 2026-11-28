@@ -115,7 +115,7 @@ func TestWorkerLifecycleStreamAndRestart(t *testing.T) {
 	seedDir := t.TempDir()
 	writeContent(t, seedDir, "film.bin", content)
 	seeder := newSession(t, Options{DHT: false})
-	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false)
+	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestWorkerPrivateAnnounceAndAdmission(t *testing.T) {
 	seedDir := t.TempDir()
 	writeContent(t, seedDir, "private.bin", content)
 	seeder := newSession(t, Options{DHT: false})
-	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false)
+	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -326,7 +326,7 @@ func TestWorkerSeekPrioritizesWindow(t *testing.T) {
 	seedDir := t.TempDir()
 	writeContent(t, seedDir, "seek.bin", content)
 	seeder := newSession(t, Options{DHT: false, UploadLimit: 1 << 20})
-	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false)
+	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -385,7 +385,7 @@ func TestWorkerResolveMagnet(t *testing.T) {
 	seedDir := t.TempDir()
 	writeContent(t, seedDir, "magnet.bin", content)
 	seeder := newSession(t, Options{DHT: false})
-	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false)
+	seedID, err := seeder.Add(meta, seedDir, []int{0}, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}

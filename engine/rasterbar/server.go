@@ -150,8 +150,8 @@ type torrent struct {
 	// Whether this handle is currently paused by us (resume() on an active
 	// torrent aborts in-flight tracker announces).
 	pausedApplied bool
-	speed        speedSample
-	seededTick   time.Time
+	speed         speedSample
+	seededTick    time.Time
 }
 
 type api struct {
@@ -420,7 +420,7 @@ func (a *api) openTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir stri
 	if existing != nil {
 		return existing, nil
 	}
-	id, err := a.sess.Add(metaBytes(meta), dir, nil, nil, nil, policy.paused())
+	id, err := a.sess.Add(metaBytes(meta), dir, nil, nil, nil, policy.paused(), policy.Private || privateInfo(meta))
 	if err != nil {
 		return nil, err
 	}
@@ -1000,6 +1000,13 @@ func (a *api) drainAlerts() {
 				}
 			}
 		case "tracker_error":
+			// libtorrent skips announcing on listen sockets that cannot route
+			// to a tracker (e.g. the IPv4 socket for an IPv6 endpoint). That
+			// is not a failed announce while another socket succeeds.
+			if strings.Contains(alert.Error, "skipping tracker announce") && target.saved.StartAnnounceState == announceAccepted {
+				a.logger.Debug("tracker announce skipped", "infoHash", target.hash.HexString(), "host", alert.Host)
+				continue
+			}
 			target.trackerError = "rejected"
 			if alert.Host != "" {
 				a.logger.Warn("tracker error", "infoHash", target.hash.HexString(), "host", alert.Host, "error", alert.Error)
