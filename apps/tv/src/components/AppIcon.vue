@@ -48,7 +48,6 @@ export type IconName
     | 'bell'
     | 'shuffle'
     | 'calendar'
-    | 'microphone'
 
 const props = defineProps<{ name: IconName }>()
 
@@ -117,10 +116,6 @@ const PATHS: Record<
     'M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3',
   ],
   audio: ['M4 14.5v-5M8 18V6M12 21V3M16 18V6M20 14.5v-5'],
-  microphone: [
-    'M12 2.5a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3z',
-    'M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7',
-  ],
   subtitles: [
     'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5z',
     'M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6',

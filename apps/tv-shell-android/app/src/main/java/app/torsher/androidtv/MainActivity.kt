@@ -1,10 +1,7 @@
 package app.torsher.androidtv
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.speech.RecognizerIntent
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -13,7 +10,6 @@ import android.webkit.CookieManager
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.lifecycleScope
@@ -26,14 +22,6 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : ComponentActivity() {
     private val store by lazy { ServerStore(this) }
-    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val query = if (result.resultCode == RESULT_OK) {
-            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        } else {
-            null
-        }
-        showcase?.send(ShellEvent.voiceSearchResult(query))
-    }
 
     // Декодеры и выход звука за время работы не меняются: профиль собираем раз
     private val profile by lazy { deviceProfile(this) }
@@ -169,17 +157,6 @@ class MainActivity : ComponentActivity() {
         shell.visibility = View.VISIBLE
     }
 
-    private fun startVoiceSearch() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.shell_voice_prompt))
-        try {
-            speechLauncher.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            showcase?.send(ShellEvent.voiceSearchResult(null))
-        }
-    }
-
     private fun keepScreenOn(on: Boolean) {
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -191,7 +168,6 @@ class MainActivity : ComponentActivity() {
                 ShowcaseMessage.Ready -> Unit
                 ShowcaseMessage.BackUnhandled -> finish()
                 ShowcaseMessage.ChangeServer -> showAddress()
-                ShowcaseMessage.VoiceSearch -> startVoiceSearch()
                 is ShowcaseMessage.KeepScreenOn -> keepScreenOn(message.on)
                 is ShowcaseMessage.Player -> player.handle(message.command)
             }

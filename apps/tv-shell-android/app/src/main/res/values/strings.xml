@@ -7,7 +7,6 @@
   <string name="shell_connect">Connect</string>
   <string name="shell_connecting">Connecting to %1$s</string>
   <string name="shell_change_address">Change address</string>
-  <string name="shell_voice_prompt">Speak a title to search for</string>
   <string name="shell_errors_invalid">Enter an address like 192.168.1.10:8080</string>
   <string name="shell_errors_timeout">%1$s didn\'t respond within 5 seconds. Check that the server is running and the TV is on the same network</string>
   <string name="shell_errors_unreachable">Couldn\'t reach %1$s. Check the address and that the server is running</string>

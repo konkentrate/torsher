@@ -30,7 +30,6 @@
   "search": {
     "title": "Search",
     "placeholder": "Title or actor",
-    "voice": "Search by voice",
     "note": "We search by translated and original titles and by actors",
     "recent": "Recent",
     "found": "Found: {n}",
@@ -811,7 +810,6 @@
     "connect": "Connect",
     "connecting": "Connecting to {address}",
     "changeAddress": "Change address",
-    "voicePrompt": "Speak a title to search for",
     "errors": {
       "invalid": "Enter an address like 192.168.1.10:8080",
       "timeout": "{address} didn't respond within 5 seconds. Check that the server is running and the TV is on the same network",

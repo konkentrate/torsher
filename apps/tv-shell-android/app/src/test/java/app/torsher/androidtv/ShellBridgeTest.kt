@@ -13,7 +13,6 @@ class ShellBridgeTest {
         assertEquals(ShowcaseMessage.Ready, parseShowcaseMessage("""{"type":"ready"}"""))
         assertEquals(ShowcaseMessage.BackUnhandled, parseShowcaseMessage("""{"type":"back.unhandled"}"""))
         assertEquals(ShowcaseMessage.ChangeServer, parseShowcaseMessage("""{"type":"server.change"}"""))
-        assertEquals(ShowcaseMessage.VoiceSearch, parseShowcaseMessage("""{"type":"voice.search"}"""))
         assertEquals(
             ShowcaseMessage.KeepScreenOn(true),
             parseShowcaseMessage("""{"type":"screen.keepOn","on":true}"""),
@@ -41,14 +40,6 @@ class ShellBridgeTest {
 
         assertEquals("key", event.getString("type"))
         assertEquals(166, event.getInt("keyCode"))
-    }
-
-    @Test
-    fun voiceSearchResultCarriesTheRecognizedText() {
-        val result = JSONObject(ShellEvent.voiceSearchResult("Arrival"))
-
-        assertEquals("voice.search.result", result.getString("type"))
-        assertEquals("Arrival", result.getString("query"))
     }
 
     @Test
