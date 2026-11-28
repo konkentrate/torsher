@@ -102,6 +102,7 @@ added to libtorrent in the paused state, so no tracker sees them before admissio
 | Piece deadlines | under a 1 MiB/s seeder, a 48 MiB-offset deadline window completed in ~1.5 s while the file start was still missing |
 | Seek via HTTP Range | 64 KiB range at 36 MiB served in ~3.5 s, bytes identical to the source |
 | Restart | paused state and payload reused after a new engine process starts |
+| Live FileList (2026-11-28) | three private torrents accepted at `reactor.filelist.io` with the genuine `libtorrent/2.0.16.0` identity, `accepted` + left-zero markers, no mirror-tracker announces, uploads continuing |
 
 Notes that shaped the design: `set_piece_deadline` alone does not outrank already
 queued pieces — the window must also raise piece priority; file checking resets piece

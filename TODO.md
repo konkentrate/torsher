@@ -36,10 +36,10 @@ connection limits, bind interface) are listed at the end and surfaced to the use
 - [x] Rasterbar integration tests with a local mock tracker and legal generated torrents: identity, private flag/admission, storage reuse, stream ranges, seek prioritization, restart recovery, delete.
 - [x] Existing engine/API/storage suites pass unchanged against anacrolix (`go test ./...` without the `rasterbar` tag; server/web/i18n suites green).
 - [x] Verify switching engines never deletes payloads or loses seed obligations in tests; the shared session keeps selection/pause/seed/uploaded; libtorrent rechecks on start.
-- [ ] FileList whitelist acceptance with a real account (needs the live container and the user's manual test; no credentials in source/tests/logs). Identity is already verified as genuine libtorrent.
+- [x] FileList whitelist acceptance on the live container: all three private torrents report an accepted announce and a left-zero acknowledgement with the genuine `libtorrent/2.0.16.0` identity; no mirror-tracker announces, rate/seed counters continuing. No credentials are stored in source, tests or logs.
 - [x] Document installation, supported platforms, restart behavior, limitations, and rollback in README/SPEC.
 
 ## Remaining before full parity claim
 1. Port storage move (journal, rollback) and library-maintenance detach/unlink to the Rasterbar worker or share them with the built-in engine.
-2. Map per-torrent connection limits if libtorrent exposes them, and decide whether the nftables guard should also run for this engine.
-3. Run the live FileList test and record the exact accepted library version/identity.
+2. Per-torrent connection limits are session-wide in libtorrent; only `connsTotal` is applied. The nftables network guard only runs for the built-in engine.
+3. Performance: `GET /torrents` recomputes per-file progress from the piece bitfield; cache it for large libraries.
