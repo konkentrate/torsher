@@ -60,7 +60,6 @@ import {
 } from './decide.ts'
 import { describePlan, planEncode } from './encode.ts'
 import {
-  encodeSegmentStarts,
   hasDenseCues,
   HlsTranscode,
   segmentStarts,
@@ -869,22 +868,14 @@ async function prepare(
       = decision.video === 'encode' && caps
         ? planEncode(media.video, caps, burned?.index ?? null, software)
         : null
-    const encodeTimeline
-      = encode && videoStart !== undefined
-        ? {
-            videoStart: videoStart - sourceOrigin,
-            sourceOrigin,
-            mov: media.container === 'mp4',
-          }
-        : undefined
-    const starts
-      = encode && encodeTimeline
-        ? encodeSegmentStarts(
-            videoEnd,
-            encodeTimeline.videoStart,
-            encode.frameRate,
-          )
-        : segmentStarts(videoEnd, encode ? null : cues)
+    // Timeline alignment (fps/trim, -copyts, -segment_frames) is disabled:
+    // with the Debian ffmpeg in the image it stalls the segment muxer before the
+    // first segment (audio-only 0.ts, empty list) even when the same command
+    // works on the host. Use the proven keyframe/segment_times path until the
+    // pipeline is fixed; see HLS timeline tests.
+    const starts = encode
+      ? segmentStarts(videoEnd, null)
+      : segmentStarts(videoEnd, cues)
 
     if (!isOpen(session))
       return
@@ -907,7 +898,7 @@ async function prepare(
         firstVideoTime: cues?.[0],
         duration,
         encode,
-        encodeTimeline: starts.length > 1 ? encodeTimeline : undefined,
+        encodeTimeline: undefined,
         session: session.id,
       },
       log,

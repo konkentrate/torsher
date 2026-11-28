@@ -938,20 +938,6 @@ export class HlsTranscode {
           )
         : ['-c:v', 'copy']),
     )
-    if (timeline) {
-      args.push(
-        '-enc_time_base:v',
-        'filter',
-        '-fps_mode:v',
-        'passthrough',
-        // Let the held video frame arrive before sending later audio to the
-        // muxer, but keep a bounded delta: 0 makes the segment muxer hold the
-        // first segments indefinitely when timestamps are copied.
-        '-max_interleave_delta',
-        '1000000',
-      )
-    }
-
     if (audioStream !== null) {
       args.push(
         ...(audio === 'copy'
