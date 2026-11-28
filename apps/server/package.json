@@ -1,7 +1,7 @@
 {
   "name": "@torsher/server",
   "type": "module",
-  "version": "1.11.0-kon",
+  "version": "1.11.1-kon",
   "private": true,
   "bin": {
     "torsher": "src/cli.ts"
