@@ -962,6 +962,18 @@ func (a *api) tick() {
 	a.enforceSeeding()
 }
 
+// persistAnnounceState keeps tracker acceptance durable so a restart does
+// not lose the evidence that this torrent completed and is seeding.
+func (a *api) persistAnnounceState(t *torrent) {
+	state := t.saved.StartAnnounceState
+	leftZero := t.saved.LeftZeroAccepted
+	_ = a.store.save(t.meta, func(saved *savedTorrent) {
+		saved.StartAnnounceState = state
+		saved.LeftZeroAccepted = leftZero
+		saved.Private = saved.Private || t.saved.Private
+	})
+}
+
 func (a *api) stripPrivateTrackers() {
 	a.mu.Lock()
 	torrents := append([]*torrent(nil), a.torrents...)
@@ -1010,6 +1022,7 @@ func (a *api) drainAlerts() {
 		case "tracker_announce":
 			if alert.Event == "started" && target.saved.StartAnnounceState == announceNotSent {
 				target.saved.StartAnnounceState = announceAttempted
+				a.persistAnnounceState(target)
 			}
 		case "tracker_reply":
 			if target.saved.Private {
@@ -1018,6 +1031,7 @@ func (a *api) drainAlerts() {
 				if st, ok := a.sess.Status(target.id); ok && (st.IsSeeding || st.IsFinished) {
 					target.saved.LeftZeroAccepted = true
 				}
+				a.persistAnnounceState(target)
 			}
 		case "tracker_error":
 			// libtorrent skips announcing on listen sockets that cannot route
