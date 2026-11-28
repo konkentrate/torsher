@@ -332,7 +332,7 @@ func TestWorkerSeekPrioritizesWindow(t *testing.T) {
 	const pieceLength = 256 << 10
 	const size = 48 << 20
 	content := testContent(size)
-	_, srv := newMockTracker(t)
+	tracker, srv := newMockTracker(t)
 	meta := buildTorrent(t, "seek.bin", pieceLength, content, srv.URL+"/announce", false)
 	hash := infohashOf(t, meta)
 
@@ -347,6 +347,7 @@ func TestWorkerSeekPrioritizesWindow(t *testing.T) {
 		st, ok := seeder.Status(seedID)
 		return ok && st.HavePieces == st.NumPieces
 	})
+	waitTrackerPeer(t, tracker)
 
 	engine := newTestEngine(t, t.TempDir())
 	// Streaming only: no full-file selection, so the window drives the picker.

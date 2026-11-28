@@ -184,6 +184,13 @@ func waitFor(t *testing.T, timeout time.Duration, what string, cond func() bool)
 
 // connectLeecher adds the seeder as a direct peer, so tests do not depend on
 // tracker peer discovery timing (which is slow on small CI runners).
+func waitTrackerPeer(t *testing.T, tracker *mockTracker) {
+	t.Helper()
+	waitFor(t, 30*time.Second, "seeder announce", func() bool {
+		return len(tracker.snapshot()) > 0
+	})
+}
+
 func connectLeecher(t *testing.T, seeder *Session, seedID int, leecher *Session, leechID int) {
 	t.Helper()
 	waitFor(t, 20*time.Second, "listen port", func() bool {
