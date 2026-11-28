@@ -944,9 +944,11 @@ export class HlsTranscode {
         'filter',
         '-fps_mode:v',
         'passthrough',
-        // Let the held video frame arrive before sending later audio to the muxer.
+        // Let the held video frame arrive before sending later audio to the
+        // muxer, but keep a bounded delta: 0 makes the segment muxer hold the
+        // first segments indefinitely when timestamps are copied.
         '-max_interleave_delta',
-        '0',
+        '1000000',
       )
     }
 

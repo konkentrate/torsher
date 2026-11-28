@@ -241,6 +241,10 @@ export function encodeFilterGraph(
   }
 
   if (timeline) {
+    // "fps" is a software filter: on VAAPI/CUDA frames it produces nothing,
+    // so the frames must be downloaded first. Scaling happens on the GPU
+    // before the download, so 4K frames are not copied at full size.
+    download()
     // Round source timestamps up so a held frame is never replaced early.
     chain.push(`fps=${plan.frameRate}:round=up`)
     if (timeline.trim !== undefined)
