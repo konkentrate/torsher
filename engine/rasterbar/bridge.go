@@ -182,6 +182,23 @@ func (s *Session) KeepPrimaryTracker(id int) bool {
 	return C.lt_keep_primary_tracker(s.ptr, C.int(id)) != 0
 }
 
+func (s *Session) Pieces(id int) []byte {
+	st, ok := s.Status(id)
+	if !ok || st.NumPieces <= 0 {
+		return nil
+	}
+	buf := make([]byte, st.NumPieces)
+	n := C.lt_torrent_pieces(s.ptr, C.int(id), (*C.char)(unsafe.Pointer(&buf[0])), C.int(len(buf)))
+	if n <= 0 {
+		return nil
+	}
+	size := int(n)
+	if size > len(buf) {
+		size = len(buf)
+	}
+	return buf[:size]
+}
+
 func (s *Session) Recheck(id int) bool { return C.lt_force_recheck(s.ptr, C.int(id)) != 0 }
 
 func (s *Session) EnsurePieces(id int, pieces []int, deadlineMs int) bool {

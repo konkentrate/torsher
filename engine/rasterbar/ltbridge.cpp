@@ -410,6 +410,19 @@ int lt_is_piece_complete(lt_session* s, int id, int piece) {
 	return it->second.handle.have_piece(lt::piece_index_t(piece)) ? 1 : 0;
 }
 
+int lt_torrent_pieces(lt_session* s, int id, char* out, int outlen) {
+	if (s == nullptr || out == nullptr || outlen <= 0) return 0;
+	std::lock_guard<std::mutex> lock(s->mu);
+	auto it = s->torrents.find(id);
+	if (it == s->torrents.end()) return 0;
+	auto st = it->second.handle.status(lt::torrent_handle::query_pieces);
+	int n = std::min(st.num_pieces, outlen);
+	for (int i = 0; i < n; ++i) {
+		out[i] = st.pieces[lt::piece_index_t(i)] ? 1 : 0;
+	}
+	return st.num_pieces;
+}
+
 int lt_piece_priority(lt_session* s, int id, int piece) {
 	if (s == nullptr) return -1;
 	std::lock_guard<std::mutex> lock(s->mu);

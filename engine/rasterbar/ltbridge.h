@@ -62,6 +62,8 @@ int lt_set_files(lt_session* s, int id, const int* selected, int nsel,
 	const int* high, int nhigh, const int* low, int nlow);
 int lt_torrent_status(lt_session* s, int id, lt_status* out);
 int lt_is_piece_complete(lt_session* s, int id, int piece);
+/* Writes one 0/1 byte per piece; returns the piece count. */
+int lt_torrent_pieces(lt_session* s, int id, char* out, int outlen);
 int lt_piece_priority(lt_session* s, int id, int piece);
 int lt_force_recheck(lt_session* s, int id);
 /* Keeps only the first announce URL (private torrents announce once). */

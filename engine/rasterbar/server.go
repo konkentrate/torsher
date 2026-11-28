@@ -703,8 +703,8 @@ func (a *api) stats(w http.ResponseWriter, r *http.Request) {
 	}
 	response := statsResponse{torrentState: a.stateOf(t)}
 	var pieces strings.Builder
-	for index := 0; index < t.info.NumPieces(); index++ {
-		if a.sess.HavePiece(t.id, index) {
+	for _, have := range a.sess.Pieces(t.id) {
+		if have != 0 {
 			pieces.WriteByte('1')
 		} else {
 			pieces.WriteByte('0')
@@ -814,7 +814,7 @@ func (a *api) stateOf(t *torrent) torrentState {
 	if t.trackerError != "" {
 		state.TrackerErrorCode = t.trackerError
 	}
-	state.FileProgress = a.fileProgress(t)
+	state.FileProgress = a.fileProgress(t, a.sess.Pieces(t.id))
 	for _, index := range effectiveIndexes(t) {
 		if index >= 0 && index < len(t.files) {
 			state.BytesWanted += t.files[index].Length
@@ -837,18 +837,14 @@ func effectiveIndexes(t *torrent) []int {
 	return saved.Selected
 }
 
-func (a *api) fileProgress(t *torrent) []int64 {
+func (a *api) fileProgress(t *torrent, pieces []byte) []int64 {
 	progress := make([]int64, len(t.files))
 	if t.info == nil || t.info.PieceLength <= 0 {
 		return progress
 	}
 	pieceLength := t.info.PieceLength
-	st := a.status(t)
-	if st.NumPieces == 0 {
-		return progress
-	}
-	for index := 0; index < st.NumPieces; index++ {
-		if !a.sess.HavePiece(t.id, index) {
+	for index, have := range pieces {
+		if have == 0 {
 			continue
 		}
 		start := int64(index) * pieceLength

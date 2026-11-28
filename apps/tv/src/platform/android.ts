@@ -38,6 +38,7 @@ type ShellMessage
     | { type: 'back.unhandled' }
     | { type: 'server.change' }
     | { type: 'screen.keepOn', on: boolean }
+    | { type: 'voice.search' }
     | PlayerCommand
 
 function bridge(): ShellBridge | undefined {
@@ -52,6 +53,7 @@ function bridge(): ShellBridge | undefined {
 }
 
 const shellBridge = bridge()
+let voiceSearchListener: ((query: string | null) => void) | undefined
 
 /** Витрина открыта в оболочке Android TV и мост доступен */
 export const isAndroidShell = !!shellBridge
@@ -71,6 +73,24 @@ function post(message: ShellMessage) {
 
 export function postPlayer(command: PlayerCommand) {
   post(command)
+}
+
+export function requestVoiceSearch() {
+  if (!shellBridge)
+    return false
+
+  post({ type: 'voice.search' })
+  return true
+}
+
+export function onVoiceSearchResult(
+  listener?: (query: string | null) => void,
+) {
+  voiceSearchListener = listener
+  return () => {
+    if (voiceSearchListener === listener)
+      voiceSearchListener = undefined
+  }
 }
 
 let playerListener: ((snapshot: PlayerSnapshot) => void) | undefined
@@ -102,7 +122,7 @@ export function connectAndroidShell() {
     return
 
   shellBridge.onmessage = (event) => {
-    let message: { type?: unknown, keyCode?: unknown }
+    let message: { type?: unknown, keyCode?: unknown, query?: unknown }
 
     try {
       message = JSON.parse(event.data) as typeof message
@@ -111,10 +131,17 @@ export function connectAndroidShell() {
       return
     }
 
-    if (message.type === 'key' && typeof message.keyCode === 'number')
+    if (message.type === 'key' && typeof message.keyCode === 'number') {
       dispatchKey(message.keyCode)
-    else if (message.type === 'player.state')
+    }
+    else if (message.type === 'voice.search.result') {
+      voiceSearchListener?.(
+        typeof message.query === 'string' ? message.query : null,
+      )
+    }
+    else if (message.type === 'player.state') {
       playerListener?.(message as unknown as PlayerSnapshot)
+    }
   }
 
   post({ type: 'ready' })
