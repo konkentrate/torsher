@@ -41,6 +41,8 @@ class Showcase(
         fun onRenderProcessGone()
     }
 
+    private val voiceSearch = hasSpeechRecognizer(context)
+
     val view = WebView(context)
 
     private val origin = originOf(base)
@@ -72,7 +74,7 @@ class Showcase(
         }
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(view, documentStartScript(version, deviceProfile), setOf(origin))
+            WebViewCompat.addDocumentStartJavaScript(view, documentStartScript(version, deviceProfile, voiceSearch), setOf(origin))
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(view, BRIDGE_OBJECT, setOf(origin)) { _, message, _, isMainFrame, replyProxy ->

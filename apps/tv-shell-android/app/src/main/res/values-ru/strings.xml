@@ -7,6 +7,7 @@
   <string name="shell_connect">Подключиться</string>
   <string name="shell_connecting">Подключаемся к %1$s</string>
   <string name="shell_change_address">Сменить адрес</string>
+  <string name="shell_voice_prompt">Назовите фильм или сериал для поиска</string>
   <string name="shell_errors_invalid">Введите адрес вида 192.168.1.10:8080</string>
   <string name="shell_errors_timeout">%1$s не ответил за 5 секунд. Проверьте, что сервер запущен, а телевизор в той же сети</string>
   <string name="shell_errors_unreachable">Не удалось связаться с %1$s. Проверьте адрес и что сервер запущен</string>

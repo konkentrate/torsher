@@ -29,6 +29,13 @@ import { returnedBack } from '../lib/navigation.ts'
 import { addRecent, loadRecent, saveRecent } from '../lib/recentSearches.ts'
 import { stackOffset } from '../lib/rowStack.ts'
 import { noteReleaseOutcome, setReleaseTitle } from '../releaseMatch.ts'
+import {
+  hasVoiceSearch,
+  isAndroidShell,
+  onVoiceSearchResult,
+  onVoiceSearchUnavailable,
+  requestVoiceSearch,
+} from '../platform/android.ts'
 
 defineOptions({ name: 'SearchPage' })
 
@@ -53,6 +60,8 @@ const { t } = useI18n()
 const router = useRouter()
 const focus = useFocus()
 const query = ref('')
+const voiceSearchPending = ref(false)
+const voiceToast = ref('')
 const recent = ref(loadRecent())
 const isPick = computed(() => !!props.pick)
 const releaseTexts = useReleaseTexts()
@@ -105,6 +114,21 @@ const shownError = computed(() =>
 function retryShown() {
   return hasQuery.value ? retry() : retryTrending()
 }
+
+function startVoiceSearch() {
+  voiceSearchPending.value = requestVoiceSearch()
+}
+
+const stopVoiceSearch = onVoiceSearchResult((text) => {
+  voiceSearchPending.value = false
+  if (text?.trim())
+    query.value = text.trim()
+})
+
+const stopVoiceUnavailable = onVoiceSearchUnavailable(() => {
+  voiceSearchPending.value = false
+  voiceToast.value = t('search.voiceUnavailable')
+})
 
 const heading = computed(() => {
   if (!hasQuery.value)
@@ -257,23 +281,41 @@ onActivated(() => {
     focus.activate('search-input')
 })
 
-onBeforeUnmount(stopFocus)
+onBeforeUnmount(() => {
+  stopFocus()
+  stopVoiceSearch()
+  stopVoiceUnavailable()
+})
 </script>
 
 <template>
   <main ref="screen" class="search">
     <div class="search__left">
       <FocusSection name="search-input" :edges="inputEdges" autofocus>
-        <SearchField class="search__field">
-          <input
-            v-model="query"
+        <div class="search__input-row">
+          <SearchField class="search__field">
+            <input
+              v-model="query"
+              v-focusable
+              class="field"
+              type="search"
+              :aria-label="t('nav.search')"
+              :placeholder="t('search.placeholder')"
+            >
+          </SearchField>
+          <button
+            v-if="isAndroidShell && hasVoiceSearch"
             v-focusable
-            class="field"
-            type="search"
-            :aria-label="t('nav.search')"
-            :placeholder="t('search.placeholder')"
+            class="search__voice"
+            type="button"
+            :aria-label="t('search.voice')"
+            :title="t('search.voice')"
+            :disabled="voiceSearchPending"
+            @click="startVoiceSearch"
           >
-        </SearchField>
+            <AppIcon name="microphone" />
+          </button>
+        </div>
       </FocusSection>
 
       <p class="search__note" :class="{ 'search__note--pick': isPick }">
@@ -373,6 +415,7 @@ onBeforeUnmount(stopFocus)
       content="search-input"
     />
     <AppToast :message="pickToast" @hide="pickToast = ''" />
+    <AppToast :message="voiceToast" @hide="voiceToast = ''" />
   </main>
 </template>
 
@@ -393,8 +436,38 @@ onBeforeUnmount(stopFocus)
   width: calc(var(--u) * 600);
 }
 
-.search__field {
+.search__input-row {
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--u) * 12);
   margin-bottom: calc(var(--u) * 18);
+}
+
+.search__field {
+  flex: 1;
+  min-width: 0;
+}
+
+.search__voice {
+  display: grid;
+  flex: 0 0 calc(var(--u) * 104);
+  place-items: center;
+  height: calc(var(--u) * 104);
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--u) * 18);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: calc(var(--u) * 38);
+}
+
+.search__voice:focus {
+  background: var(--color-focus);
+  color: var(--color-bg);
+  transform: scale(var(--focus-scale));
+}
+
+.search__voice:disabled {
+  opacity: 0.55;
 }
 
 .search__note {

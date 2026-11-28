@@ -1,5 +1,8 @@
 package app.torsher.androidtv
 
+import android.content.Context
+import android.content.Intent
+import android.speech.RecognizerIntent
 import android.view.KeyEvent
 import org.json.JSONException
 import org.json.JSONObject
@@ -17,6 +20,8 @@ sealed interface ShowcaseMessage {
 
     /** «Сменить сервер»: экран адреса */
     data object ChangeServer : ShowcaseMessage
+
+    data object VoiceSearch : ShowcaseMessage
 
     /** Видео или заставка витрины: экран не гаснет, пока `on` */
     data class KeepScreenOn(val on: Boolean) : ShowcaseMessage
@@ -64,6 +69,7 @@ fun parseShowcaseMessage(json: String): ShowcaseMessage? {
         "ready" -> ShowcaseMessage.Ready
         "back.unhandled" -> ShowcaseMessage.BackUnhandled
         "server.change" -> ShowcaseMessage.ChangeServer
+        "voice.search" -> ShowcaseMessage.VoiceSearch
         "screen.keepOn" -> ShowcaseMessage.KeepScreenOn(message.optBoolean("on"))
         else -> parsePlayerCommand(type, message)?.let(ShowcaseMessage::Player)
     }
@@ -90,19 +96,32 @@ fun showcaseKeyCode(androidKeyCode: Int): Int? = SHOWCASE_KEYS[androidKeyCode]
 /** События оболочки для витрины */
 object ShellEvent {
     fun key(keyCode: Int): String = JSONObject().put("type", "key").put("keyCode", keyCode).toString()
+
+    fun voiceSearchResult(query: String?): String = JSONObject()
+        .put("type", "voice.search.result")
+        .put("query", query)
+        .toString()
+
+    fun voiceSearchUnavailable(): String = JSONObject()
+        .put("type", "voice.search.unavailable")
+        .toString()
 }
 
 /**
  * Выполняется в странице сервера до её скриптов: по `window.TorsherShell`
  * витрина узнаёт, что открыта в оболочке Android, и включает мост.
  */
-fun documentStartScript(version: String, deviceProfile: JSONObject): String {
+fun hasSpeechRecognizer(context: Context): Boolean = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    .resolveActivity(context.packageManager) != null
+
+fun documentStartScript(version: String, deviceProfile: JSONObject, voiceSearch: Boolean): String {
     val shell = JSONObject()
         .put("platform", "android")
         .put("version", version)
         .put("bridge", BRIDGE_OBJECT)
         // Видео играет Media3: витрина отдаёт ему поток вместо своего <video>
         .put("nativePlayer", true)
+        .put("voiceSearch", voiceSearch)
         .put("deviceProfile", deviceProfile)
 
     return "window.TorsherShell = Object.freeze($shell);"

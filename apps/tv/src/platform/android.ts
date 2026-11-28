@@ -8,6 +8,8 @@ interface TorsherShell {
   bridge: string
   /** Видео играет нативный плеер оболочки, а не `<video>` страницы */
   nativePlayer?: boolean
+  /** В системе есть распознаватель речи для микрофона поиска */
+  voiceSearch?: boolean
   /** Что умеет нативный плеер: его профиль уходит в `POST /playback` */
   deviceProfile?: unknown
 }
@@ -38,6 +40,8 @@ type ShellMessage
     | { type: 'back.unhandled' }
     | { type: 'server.change' }
     | { type: 'screen.keepOn', on: boolean }
+    | { type: 'voice.search' }
+    | { type: 'voice.search.unavailable' }
     | PlayerCommand
 
 function bridge(): ShellBridge | undefined {
@@ -52,9 +56,15 @@ function bridge(): ShellBridge | undefined {
 }
 
 const shellBridge = bridge()
+let voiceSearchListener: ((query: string | null) => void) | undefined
+let voiceUnavailableListener: (() => void) | undefined
 
 /** Витрина открыта в оболочке Android TV и мост доступен */
 export const isAndroidShell = !!shellBridge
+
+/** Системный распознаватель речи доступен: кнопка микрофона имеет смысл */
+export const hasVoiceSearch
+  = isAndroidShell && window.TorsherShell?.voiceSearch === true
 
 /** Видео играет Media3 оболочки: плеер витрины отдаёт ему поток */
 export const hasNativePlayer
@@ -71,6 +81,32 @@ function post(message: ShellMessage) {
 
 export function postPlayer(command: PlayerCommand) {
   post(command)
+}
+
+export function requestVoiceSearch() {
+  if (!shellBridge)
+    return false
+
+  post({ type: 'voice.search' })
+  return true
+}
+
+export function onVoiceSearchResult(
+  listener?: (query: string | null) => void,
+) {
+  voiceSearchListener = listener
+  return () => {
+    if (voiceSearchListener === listener)
+      voiceSearchListener = undefined
+  }
+}
+
+export function onVoiceSearchUnavailable(listener?: () => void) {
+  voiceUnavailableListener = listener
+  return () => {
+    if (voiceUnavailableListener === listener)
+      voiceUnavailableListener = undefined
+  }
 }
 
 let playerListener: ((snapshot: PlayerSnapshot) => void) | undefined
@@ -102,7 +138,7 @@ export function connectAndroidShell() {
     return
 
   shellBridge.onmessage = (event) => {
-    let message: { type?: unknown, keyCode?: unknown }
+    let message: { type?: unknown, keyCode?: unknown, query?: unknown }
 
     try {
       message = JSON.parse(event.data) as typeof message
@@ -111,10 +147,20 @@ export function connectAndroidShell() {
       return
     }
 
-    if (message.type === 'key' && typeof message.keyCode === 'number')
+    if (message.type === 'key' && typeof message.keyCode === 'number') {
       dispatchKey(message.keyCode)
-    else if (message.type === 'player.state')
+    }
+    else if (message.type === 'voice.search.result') {
+      voiceSearchListener?.(
+        typeof message.query === 'string' ? message.query : null,
+      )
+    }
+    else if (message.type === 'voice.search.unavailable') {
+      voiceUnavailableListener?.()
+    }
+    else if (message.type === 'player.state') {
       playerListener?.(message as unknown as PlayerSnapshot)
+    }
   }
 
   post({ type: 'ready' })

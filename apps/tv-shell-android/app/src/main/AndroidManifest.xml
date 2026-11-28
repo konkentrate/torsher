@@ -3,6 +3,17 @@
 
   <uses-permission android:name="android.permission.INTERNET" />
 
+  <!-- Android 11+ скрывает пакеты: без queries системный распознаватель речи
+       не находится и кнопка микрофона не появилась бы -->
+  <queries>
+    <intent>
+      <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+    </intent>
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+  </queries>
+
   <!-- Без этих двух записей Play и лаунчер не считают приложение телевизионным -->
   <uses-feature
     android:name="android.software.leanback"

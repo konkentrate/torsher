@@ -13,6 +13,7 @@ class ShellBridgeTest {
         assertEquals(ShowcaseMessage.Ready, parseShowcaseMessage("""{"type":"ready"}"""))
         assertEquals(ShowcaseMessage.BackUnhandled, parseShowcaseMessage("""{"type":"back.unhandled"}"""))
         assertEquals(ShowcaseMessage.ChangeServer, parseShowcaseMessage("""{"type":"server.change"}"""))
+        assertEquals(ShowcaseMessage.VoiceSearch, parseShowcaseMessage("""{"type":"voice.search"}"""))
         assertEquals(
             ShowcaseMessage.KeepScreenOn(true),
             parseShowcaseMessage("""{"type":"screen.keepOn","on":true}"""),
@@ -27,11 +28,12 @@ class ShellBridgeTest {
 
     @Test
     fun documentStartScriptDeclaresTheShell() {
-        val script = documentStartScript("1.0.0", deviceProfileJson(setOf("video/avc"), setOf("audio/mp4a-latm")))
+        val script = documentStartScript("1.0.0", deviceProfileJson(setOf("video/avc"), setOf("audio/mp4a-latm")), true)
 
         assertTrue(script.startsWith("window.TorsherShell = Object.freeze({"))
         assertTrue(script.contains(""""platform":"android""""))
         assertTrue(script.contains(""""bridge":"torsherBridge""""))
+        assertTrue(script.contains(""""voiceSearch":true"""))
     }
 
     @Test
@@ -40,6 +42,21 @@ class ShellBridgeTest {
 
         assertEquals("key", event.getString("type"))
         assertEquals(166, event.getInt("keyCode"))
+    }
+
+    @Test
+    fun voiceSearchResultCarriesTheRecognizedText() {
+        val result = JSONObject(ShellEvent.voiceSearchResult("Arrival"))
+
+        assertEquals("voice.search.result", result.getString("type"))
+        assertEquals("Arrival", result.getString("query"))
+    }
+
+    @Test
+    fun voiceSearchUnavailableIsAnEvent() {
+        val event = JSONObject(ShellEvent.voiceSearchUnavailable())
+
+        assertEquals("voice.search.unavailable", event.getString("type"))
     }
 
     @Test
