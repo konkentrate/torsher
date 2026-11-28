@@ -14,7 +14,9 @@
 #include <libtorrent/magnet_uri.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
+#include <thread>
 #include <map>
 #include <mutex>
 #include <set>
@@ -294,6 +296,28 @@ int lt_remove_torrent(lt_session* s, int id) {
 	}
 	s->torrents.erase(it);
 	return 1;
+}
+
+int lt_remove_torrent_sync(lt_session* s, int id, int timeout_ms) {
+	if (s == nullptr) return 0;
+	lt::torrent_handle handle;
+	{
+		std::lock_guard<std::mutex> lock(s->mu);
+		auto it = s->torrents.find(id);
+		if (it == s->torrents.end()) return 0;
+		handle = it->second.handle;
+		s->torrents.erase(it);
+	}
+	try {
+		s->ses.remove_torrent(handle);
+	} catch (std::exception const&) {
+		return 0;
+	}
+	auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+	while (handle.is_valid() && std::chrono::steady_clock::now() < deadline) {
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+	}
+	return handle.is_valid() ? 0 : 1;
 }
 
 int lt_pause_torrent(lt_session* s, int id, int paused) {

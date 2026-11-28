@@ -15,6 +15,7 @@ import "C"
 import (
 	"errors"
 	"runtime"
+	"time"
 	"unsafe"
 )
 
@@ -132,6 +133,10 @@ func (s *Session) Metainfo(id int) []byte {
 		return nil
 	}
 	return buf[:n]
+}
+
+func (s *Session) RemoveSync(id int, timeout time.Duration) bool {
+	return C.lt_remove_torrent_sync(s.ptr, C.int(id), C.int(timeout.Milliseconds())) != 0
 }
 
 func (s *Session) Remove(id int) bool { return C.lt_remove_torrent(s.ptr, C.int(id)) != 0 }

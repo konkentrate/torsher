@@ -56,6 +56,8 @@ int lt_add_magnet(lt_session* s, const char* magnet, const char* save_path, int 
 /* Writes the bencoded .torrent of a torrent with metadata; returns bytes or 0. */
 int lt_torrent_metainfo(lt_session* s, int id, char* out, int outlen);
 int lt_remove_torrent(lt_session* s, int id);
+/* Removes a torrent and waits until libtorrent has released its storage. */
+int lt_remove_torrent_sync(lt_session* s, int id, int timeout_ms);
 int lt_pause_torrent(lt_session* s, int id, int paused);
 int lt_set_file_priority(lt_session* s, int id, int index, int priority);
 int lt_set_files(lt_session* s, int id, const int* selected, int nsel,

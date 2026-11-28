@@ -145,6 +145,7 @@ type torrent struct {
 	private      bool
 	trackerError string
 	readers      int
+	moving       bool
 	// Set when the seeding policy paused the torrent, so a reader can resume it.
 	pausedBySeed bool
 	// Whether this handle is currently paused by us (resume() on an active
@@ -156,31 +157,35 @@ type torrent struct {
 }
 
 type api struct {
-	downloads string
-	token     string
-	sess      *Session
-	store     *sessionStore
-	logger    *slog.Logger
-	mu        sync.Mutex
-	torrents  []*torrent
-	byHash    map[metainfo.Hash]*torrent
-	limits    liveSettings
-	restored  atomic.Bool
-	exit      func(int)
-	now       func() time.Time
+	downloads   string
+	token       string
+	sess        *Session
+	store       *sessionStore
+	logger      *slog.Logger
+	mu          sync.Mutex
+	torrents    []*torrent
+	byHash      map[metainfo.Hash]*torrent
+	moves       map[metainfo.Hash]*moveJob
+	maintenance *maintenanceStore
+	limits      liveSettings
+	restored    atomic.Bool
+	exit        func(int)
+	now         func() time.Time
 }
 
 func newAPI(sess *Session, store *sessionStore, downloads string, limits liveSettings, logger *slog.Logger) *api {
 	return &api{
-		downloads: downloads,
-		token:     os.Getenv("TORSHER_ENGINE_MAINTENANCE_TOKEN"),
-		sess:      sess,
-		store:     store,
-		logger:    logger,
-		byHash:    map[metainfo.Hash]*torrent{},
-		limits:    limits,
-		exit:      os.Exit,
-		now:       time.Now,
+		downloads:   downloads,
+		token:       os.Getenv("TORSHER_ENGINE_MAINTENANCE_TOKEN"),
+		sess:        sess,
+		store:       store,
+		logger:      logger,
+		byHash:      map[metainfo.Hash]*torrent{},
+		moves:       map[metainfo.Hash]*moveJob{},
+		maintenance: loadMaintenance(filepath.Join(filepath.Dir(store.dir), "maintenance")),
+		limits:      limits,
+		exit:        os.Exit,
+		now:         time.Now,
 	}
 }
 
@@ -203,17 +208,10 @@ func (a *api) routes() http.Handler {
 	mux.HandleFunc("PUT /torrents/{hash}/seed", a.setSeed)
 	mux.HandleFunc("GET /settings", a.getSettings)
 	mux.HandleFunc("PUT /settings", a.putSettings)
-	mux.HandleFunc("POST /torrents/{hash}/move", notSupported("move"))
-	mux.HandleFunc("GET /torrents/{hash}/move", notSupported("move"))
+	mux.HandleFunc("POST /torrents/{hash}/move", a.startMove)
+	mux.HandleFunc("GET /torrents/{hash}/move", a.moveStatus)
 	mux.HandleFunc("POST /torrents/resolve", a.resolve)
-	for _, route := range []string{
-		"GET /maintenance", "GET /maintenance/{id}", "POST /maintenance/{id}/prepare",
-		"POST /maintenance/{id}/unlink", "POST /maintenance/{id}/finalize",
-		"POST /maintenance/{id}/cancel", "GET /maintenance/torrents/{hash}/files",
-		"POST /maintenance/torrent-files",
-	} {
-		mux.HandleFunc(route, notSupported("maintenance"))
-	}
+	a.maintenanceRoutes(mux)
 	return mux
 }
 
@@ -329,6 +327,14 @@ func (a *api) add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hash := meta.HashInfoBytes()
+	if a.moving(hash) {
+		writeMoving(w)
+		return
+	}
+	if a.maintenanceHolds(hash) {
+		writeError(w, http.StatusConflict, "maintenance_held", errors.New("library maintenance is running"))
+		return
+	}
 	info, err := meta.UnmarshalInfo()
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_torrent", err)
@@ -420,6 +426,14 @@ func (a *api) openTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir stri
 	a.mu.Unlock()
 	if existing != nil {
 		return existing, nil
+	}
+	return a.newTorrent(meta, info, dir, policy)
+}
+
+func (a *api) newTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir string, policy savedTorrent) (*torrent, error) {
+	hash := meta.HashInfoBytes()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
 	}
 	id, err := a.sess.Add(metaBytes(meta), dir, nil, nil, nil, policy.paused(), policy.Private || privateInfo(meta))
 	if err != nil {
@@ -640,6 +654,14 @@ func (a *api) forget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state := a.stateOf(t)
+	if a.moving(hash) {
+		writeMoving(w)
+		return
+	}
+	if a.maintenanceHolds(hash) {
+		writeError(w, http.StatusConflict, "maintenance_held", errors.New("library maintenance is running"))
+		return
+	}
 	if r.URL.Query().Get("private_unstarted_only") == "true" {
 		if !t.saved.Private || t.saved.StartAnnounceState != announceNotSent || state.BytesCompleted != 0 {
 			writeError(w, http.StatusConflict, "torrent_obligation_unmet", errors.New("private torrent cannot be stopped automatically"))
@@ -1058,6 +1080,10 @@ func (a *api) restore() {
 		if err != nil || !info.HasV1() {
 			continue
 		}
+		if a.maintenanceHolds(item.meta.HashInfoBytes()) {
+			continue
+		}
+		item.saved = a.finishMove(item.meta, item.saved)
 		dir := torrentDir(a.downloads, item.saved.Dir)
 		entry, err := a.openTorrent(item.meta, &info, dir, item.saved)
 		if err != nil {
@@ -1146,6 +1172,10 @@ func detailsOf(meta *metainfo.MetaInfo) (torrentDetails, error) {
 		IsPrivate: privateInfo(meta), InfoHash: meta.HashInfoBytes().HexString(), Name: info.BestName(),
 		PieceLength: info.PieceLength, PieceCount: info.NumPieces(), Files: files,
 	}, nil
+}
+
+func decodeJSON(r *http.Request, out any, limit int64) error {
+	return json.NewDecoder(io.LimitReader(r.Body, limit)).Decode(out)
 }
 
 func readMetainfo(r *http.Request) (*metainfo.MetaInfo, error) {
