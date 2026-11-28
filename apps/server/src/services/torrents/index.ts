@@ -447,10 +447,11 @@ export async function addTorrentFile(
         const current = getTorrent(existing.id)
         if (!current)
           throw new TorrentSessionConflictError()
+        // A row written before the engine reported tracker identities has
+        // no fingerprint: backfill it from its own metainfo, or re-adding a
+        // private torrent would look like a different tracker session.
         const legacy
-          = current.torrentFile
-            && !current.isPrivate
-            && !current.trackerFingerprint
+          = current.torrentFile && !current.trackerFingerprint
             ? await refreshPrivacy(current)
             : current
         return useExisting(legacy)

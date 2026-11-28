@@ -5,6 +5,7 @@ package rasterbar
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -420,6 +421,25 @@ func TestWorkerResolveMagnet(t *testing.T) {
 	}
 	if resolved.HashInfoBytes().HexString() != hash {
 		t.Fatal("resolved metainfo has another infohash")
+	}
+}
+
+func TestWorkerInspectReportsTrackerIdentity(t *testing.T) {
+	const announce = "http://tracker.example:8080/announce?passkey=secret"
+	meta := buildTorrent(t, "identity.bin", 256<<10, testContent(256<<10), announce, true)
+	engine := newTestEngine(t, t.TempDir())
+	resp := engine.post(t, "/torrents/inspect", meta)
+	defer resp.Body.Close()
+	var details torrentDetails
+	if err := json.NewDecoder(resp.Body).Decode(&details); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256([]byte(announce))
+	if details.TrackerFingerprint != fmt.Sprintf("%x", sum) {
+		t.Fatalf("fingerprint %q", details.TrackerFingerprint)
+	}
+	if details.PrimaryTrackerHost != "tracker.example" {
+		t.Fatalf("host %q", details.PrimaryTrackerHost)
 	}
 }
 

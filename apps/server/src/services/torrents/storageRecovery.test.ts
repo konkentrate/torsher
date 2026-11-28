@@ -633,6 +633,33 @@ it('deduplicates only an identical private tracker account and preserves its ori
   )
 })
 
+it('backfills a missing tracker fingerprint instead of conflicting on re-add', async () => {
+  const policy = {
+    id: 'legacy',
+    name: 'Synthetic Source',
+    isPrivate: true,
+    minSeedRatio: 1,
+    minSeedTimeMinutes: null,
+    seedCriteriaMode: 'and' as const,
+  }
+  inspection = {
+    ...movieDetails,
+    primaryTrackerHost: 'tracker.example',
+    trackerFingerprint: 'a'.repeat(64),
+  }
+  const bytes = sampleTorrentFile()
+  const first = await addTorrentFile(bytes, 'search', policy)
+  getDb()
+    .update(torrents)
+    .set({ trackerFingerprint: null, primaryTrackerHost: null })
+    .run()
+
+  const again = await addTorrentFile(bytes, 'search', policy)
+  expect(again.created).toBe(false)
+  expect(again.torrent.id).toBe(first.torrent.id)
+  expect(again.torrent.trackerFingerprint).toBe('a'.repeat(64))
+})
+
 it('backfills a legacy private restore before admission and retains an independent user pause', async () => {
   const legacy = Buffer.from('d4:infod7:privatei1eee')
   const automatic = row({ torrentFile: legacy, inEngine: true })

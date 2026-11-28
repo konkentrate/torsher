@@ -5,12 +5,14 @@ package rasterbar
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -1169,10 +1171,20 @@ func detailsOf(meta *metainfo.MetaInfo) (torrentDetails, error) {
 		}
 		files = append(files, fileDetails{Path: filePath, Length: file.Length, Padding: strings.Contains(file.Attr, "p")})
 	}
-	return torrentDetails{
+	details := torrentDetails{
 		IsPrivate: privateInfo(meta), InfoHash: meta.HashInfoBytes().HexString(), Name: info.BestName(),
 		PieceLength: info.PieceLength, PieceCount: info.NumPieces(), Files: files,
-	}, nil
+	}
+	// The server keys a private torrent to its tracker session by this hash;
+	// it must match the built-in engine's computation over the full announce
+	// URL (passkey included) or re-adding its own torrent is a conflict.
+	if endpoint := primaryTrackerOf(meta); endpoint != "" {
+		details.TrackerFingerprint = fmt.Sprintf("%x", sha256.Sum256([]byte(endpoint)))
+		if parsed, err := url.Parse(endpoint); err == nil {
+			details.PrimaryTrackerHost = parsed.Hostname()
+		}
+	}
+	return details, nil
 }
 
 func decodeJSON(r *http.Request, out any, limit int64) error {
