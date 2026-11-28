@@ -30,3 +30,6 @@ apps/server/openapi.json
 
 # Ключ приложения TMDB: образ кладёт его сюда при сборке, в Git его нет
 /apps/server/tmdb-app-key
+
+# Go tool telemetry written when HOME points inside the repo
+engine/.config/

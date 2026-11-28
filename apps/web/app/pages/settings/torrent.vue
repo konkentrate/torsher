@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import TorrentConnectionsCard from '~/components/settings/TorrentConnectionsCard.vue'
+import TorrentEngineCard from '~/components/settings/TorrentEngineCard.vue'
 import TorrentDiscoveryCard from '~/components/settings/TorrentDiscoveryCard.vue'
 import TorrentEncryptionCard from '~/components/settings/TorrentEncryptionCard.vue'
 import TorrentInterfaceCard from '~/components/settings/TorrentInterfaceCard.vue'
@@ -97,6 +98,11 @@ onMounted(load)
       <TorrentQueueCard
         :value="settings.values.activeDownloads"
         :default-value="settings.defaults.activeDownloads"
+      />
+
+      <TorrentEngineCard
+        :value="settings.values.engine"
+        :default-value="settings.defaults.engine"
       />
 
       <TorrentSeedRuleCard

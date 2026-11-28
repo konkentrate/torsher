@@ -148,6 +148,7 @@ describe('настройки торрента', () => {
         dht: true,
         pex: true,
         encryption: 'prefer',
+        engine: 'anacrolix',
         bindInterface: '',
       },
       custom: [],
@@ -269,6 +270,20 @@ describe('настройки торрента', () => {
     expect(
       (await put({ dht: true, upnp: false })).json().pendingRestart,
     ).toEqual([])
+  })
+
+  it('движок — после перезапуска; неизвестный отклоняется', async () => {
+    rememberLaunched(getTorrentSettings())
+
+    expect((await put({ engine: 'rasterbar' })).json().pendingRestart).toEqual([
+      'engine',
+    ])
+    expect((await put({ engine: 'anacrolix' })).json().pendingRestart).toEqual(
+      [],
+    )
+
+    const invalid = await put({ engine: 'qbittorrent' })
+    expect(invalid.statusCode).toBe(400)
   })
 
   it('перезапуск без движка — 409 с причиной', async () => {

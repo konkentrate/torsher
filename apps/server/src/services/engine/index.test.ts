@@ -30,6 +30,39 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+it('выбирает бинарник по сохранённому движку', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'torsher-engine-binary-'))
+  vi.stubEnv('DOWNLOADS_PATH', temp)
+  createSupervisor.mockReturnValue({
+    status: 'ready',
+    start: vi.fn(),
+    stop: vi.fn(),
+    restart: vi.fn(() => true),
+    kill: vi.fn(),
+    recentCrashes: () => 0,
+  })
+
+  try {
+    createEngine(log)
+    const options = createSupervisor.mock.calls.at(-1)![0]
+    const binary = options.binaryPath
+    if (typeof binary !== 'function')
+      throw new Error('binary path must follow the selected engine')
+
+    expect(binary()).toContain('torsher-engine')
+    expect(binary()).not.toContain('rasterbar')
+
+    saveTorrentSettings({ engine: 'rasterbar' })
+    expect(binary()).not.toContain('rasterbar')
+
+    expect(restartEngine({ graceful: true, applySettings: true })).toBe(true)
+    expect(binary()).toContain('torsher-engine-rasterbar')
+  }
+  finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
 it('сохраняет применённую сеть при автоматических запусках и применяет ручной снимок', () => {
   const temp = mkdtempSync(join(tmpdir(), 'torsher-engine-settings-'))
   vi.stubEnv('DOWNLOADS_PATH', temp)

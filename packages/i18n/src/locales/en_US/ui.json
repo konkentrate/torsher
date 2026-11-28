@@ -1810,6 +1810,14 @@
           "on": "On: {list}",
           "off": "Trackers only"
         },
+        "engine": {
+          "title": "Torrent engine",
+          "text": "The library that downloads, seeds and announces torrents. The choice applies after an engine restart; no other engine runs in its place.",
+          "anacrolix": "Built-in (anacrolix)",
+          "anacrolixText": "Default. Needs nothing beyond Torsher itself.",
+          "rasterbar": "Libtorrent (Rasterbar)",
+          "rasterbarText": "Genuine libtorrent-rasterbar with its own client identity. For trackers that reject the built-in engine. Storage moves and library maintenance are not available yet."
+        },
         "encryption": {
           "title": "Encryption",
           "text": "Encryption of connections with peers.",
@@ -1820,7 +1828,7 @@
         },
         "restart": {
           "title": "Changes are waiting for an engine restart",
-          "text": "The engine reads the port, UPnP, peer discovery and encryption when it starts.",
+          "text": "The engine reads the port, UPnP, peer discovery, encryption and the selected engine when it starts.",
           "button": "Restart engine",
           "blocked": {
             "not_running": "The engine isn't running right now — changes apply when it starts.",

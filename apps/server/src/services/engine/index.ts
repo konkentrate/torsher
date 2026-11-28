@@ -57,7 +57,9 @@ export function createEngine(
   appliedRestartSettings = torrentRestartSettingsOf(getTorrentSettings())
 
   supervisor = createEngineSupervisor({
-    binaryPath: engineBinaryPath(),
+    // Выбранный движок действует после перезапуска: до него — запущенный
+    binaryPath: () =>
+      engineBinaryPath(appliedRestartSettings?.engine ?? 'anacrolix'),
     args: engineArgs,
     log,
     onReady: (baseUrl) => {

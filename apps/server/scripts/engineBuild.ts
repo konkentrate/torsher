@@ -62,3 +62,24 @@ if (build.status !== 0)
   fail('Не удалось собрать движок')
 
 console.log(`Движок собран: ${target}`)
+
+// Необязательный движок libtorrent-rasterbar: нужны C++-тулчейн и
+// libtorrent-rasterbar (заголовки и статическая библиотека). Без них сервер
+// запустится, а выбранный Rasterbar-движок честно покажет «не установлен».
+if (!config.engineRasterbarPath) {
+  const rasterbar = resolve(builtEnginePath('rasterbar'))
+  const buildRasterbar = spawnSync(
+    'go',
+    ['build', '-tags', 'rasterbar', '-trimpath', '-o', rasterbar, './cmd/torsher-engine-rasterbar'],
+    {
+      cwd: ENGINE_SOURCE_DIR,
+      stdio: 'inherit',
+      env: { ...process.env, CGO_ENABLED: '1' },
+    },
+  )
+
+  if (buildRasterbar.status === 0)
+    console.log(`Движок libtorrent-rasterbar собран: ${rasterbar}`)
+  else
+    console.warn('libtorrent-rasterbar не собран: нужны C++-тулчейн и libtorrent-rasterbar')
+}

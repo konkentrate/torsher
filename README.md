@@ -198,6 +198,37 @@ pnpm --filter @torsher/server engine:build
 
 To use a prebuilt binary instead, set `ENGINE_PATH` in `apps/server/.env`. Without `ffmpeg` and `ffprobe` in `PATH` (or their paths in `FFMPEG_PATH` and `FFPROBE_PATH`), the player plays files directly.
 
+### Optional libtorrent-rasterbar engine
+
+Settings → Torrent → **Torrent engine** switches between the default built-in engine
+(anacrolix) and a genuine libtorrent-rasterbar engine. The choice applies after the
+normal engine restart; the selected binary is the only one started, and a missing
+binary shows the "engine isn't installed" state instead of falling back.
+
+The Rasterbar engine announces with libtorrent's own peer ID and User-Agent. It does
+not spoof another client, and private torrents are announced by libtorrent itself
+(no DHT, PEX, extra trackers or duplicate Torsher announcer). Existing payload files
+and the saved session (selection, pause, seed preference, move markers) are shared
+with the built-in engine; switching triggers a normal libtorrent recheck.
+
+Building it needs a C++ toolchain plus libtorrent-rasterbar 2.0.16 headers and static
+library. The Docker image builds and bundles both engines and sets
+`ENGINE_RASTERBAR_PATH`; for a local build run:
+
+```bash
+pnpm --filter @torsher/server engine:build   # also builds the Rasterbar binary when the toolchain is present
+```
+
+To use a prebuilt Rasterbar binary, set `ENGINE_RASTERBAR_PATH` in
+`apps/server/.env`; it defaults to `torsher-engine-rasterbar` next to `ENGINE_PATH`.
+
+Known limitations of the Rasterbar engine: storage moves and library maintenance
+(detach/unlink) are not implemented yet and return a visible error; magnet links
+resolve for public torrents (private torrents need a `.torrent` file); per-torrent
+connection limits are session-wide in libtorrent. `--bind-interface` is mapped to
+libtorrent's listen/outgoing interfaces. Roll back by selecting the built-in engine
+and restarting; saved torrents and payloads stay untouched.
+
 ### Build
 
 `pnpm build` builds the showcase and the panel, which the server then serves itself: the showcase at `/`, the panel at `/panel/` and the API at `/api`.
