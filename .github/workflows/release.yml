@@ -385,7 +385,8 @@ jobs:
 
   deploy-site:
     needs: [version, release]
-    if: needs.release.result == 'success' && needs.version.outputs.prerelease == 'false'
+    # The fork has no site to deploy
+    if: needs.release.result == 'success' && needs.version.outputs.prerelease == 'false' && !endsWith(needs.version.outputs.version, '-kon')
     runs-on: ubuntu-latest
     permissions:
       contents: read
