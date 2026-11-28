@@ -182,6 +182,23 @@ func waitFor(t *testing.T, timeout time.Duration, what string, cond func() bool)
 	t.Fatalf("timeout waiting for %s", what)
 }
 
+// connectLeecher adds the seeder as a direct peer, so tests do not depend on
+// tracker peer discovery timing (which is slow on small CI runners).
+func connectLeecher(t *testing.T, seeder *Session, seedID int, leecher *Session, leechID int) {
+	t.Helper()
+	waitFor(t, 20*time.Second, "listen port", func() bool {
+		return seeder.ListenPort() > 0
+	})
+	port := seeder.ListenPort()
+	if !leecher.AddPeer(leechID, "127.0.0.1", port) {
+		t.Fatal("add direct peer")
+	}
+	waitFor(t, 30*time.Second, "peer connection", func() bool {
+		st, ok := leecher.Status(leechID)
+		return ok && st.NumPeers > 0
+	})
+}
+
 func newSession(t *testing.T, opts Options) *Session {
 	t.Helper()
 	if opts.Listen == "" {
@@ -328,10 +345,7 @@ func TestSpikePieceDeadlineSeek(t *testing.T) {
 	if err != nil {
 		t.Fatalf("add leecher: %v", err)
 	}
-	waitFor(t, 30*time.Second, "peers connected", func() bool {
-		st, _ := leecher.Status(leechID)
-		return st.NumPeers > 0
-	})
+	connectLeecher(t, seeder, seedID, leecher, leechID)
 
 	// File checking re-applies file priorities; deadlines set before it
 	// finishes are dropped, so let it settle (Torsher's window refresh

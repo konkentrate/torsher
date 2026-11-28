@@ -79,6 +79,9 @@ int lt_clear_deadlines(lt_session* s, int id);
 int lt_exclusive_pieces(lt_session* s, int id, const int* pieces, int n, int deadline_ms);
 
 int lt_session_apply_limits(lt_session* s, long long download_limit, long long upload_limit, int conns_limit);
+/* Port the session actually listens on (0 before it is known). */
+int lt_session_listen_port(lt_session* s);
+int lt_add_peer(lt_session* s, int id, const char* ip, int port);
 
 /* Drains pending alerts into a JSON array. Returns the number of bytes written
    (truncated to outlen) or -1 on error. */
