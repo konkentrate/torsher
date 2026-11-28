@@ -414,6 +414,39 @@ func TestWorkerResolveMagnet(t *testing.T) {
 	}
 }
 
+func TestWorkerPrivateAnnouncesOneTracker(t *testing.T) {
+	content := testContent(1 << 20)
+	primary, primarySrv := newMockTracker(t)
+	mirror, mirrorSrv := newMockTracker(t)
+	meta := buildTorrentWithTrackers(t, "one-tracker.bin", 256<<10, content,
+		[]string{primarySrv.URL + "/announce", mirrorSrv.URL + "/announce"}, true)
+	hash := infohashOf(t, meta)
+
+	engine := newTestEngine(t, t.TempDir())
+	resp := engine.post(t, "/torrents?admitted=true&files=0", meta)
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("add: %s %s", resp.Status, body)
+	}
+	waitFor(t, 30*time.Second, "primary announce", func() bool {
+		for _, a := range primary.snapshot() {
+			if a.Event == "started" {
+				return true
+			}
+		}
+		return false
+	})
+	time.Sleep(2 * time.Second)
+	if announces := mirror.snapshot(); len(announces) != 0 {
+		t.Fatalf("private torrent announced to a second tracker: %v", announces)
+	}
+	state := engine.state(t, hash)
+	if !state.IsPrivate {
+		t.Fatalf("private state: %+v", state)
+	}
+}
+
 func TestSessionRecordCompatibility(t *testing.T) {
 	dir := t.TempDir()
 	store, err := newSessionStore(dir)

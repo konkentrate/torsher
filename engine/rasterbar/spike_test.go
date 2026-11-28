@@ -110,6 +110,31 @@ func buildTorrent(t *testing.T, name string, pieceLength int, content []byte, an
 	return []byte("d" + bencodeString("announce") + bencodeString(announceURL) + bencodeString("info") + info + "e")
 }
 
+func buildTorrentWithTrackers(t *testing.T, name string, pieceLength int, content []byte, announceURLs []string, private bool) []byte {
+	t.Helper()
+	var pieces bytes.Buffer
+	for offset := 0; offset < len(content); offset += pieceLength {
+		end := min(offset+pieceLength, len(content))
+		sum := sha1.Sum(content[offset:end])
+		pieces.Write(sum[:])
+	}
+	info := "d" + bencodeString("length") + fmt.Sprintf("i%de", len(content)) +
+		bencodeString("name") + bencodeString(name) +
+		bencodeString("piece length") + fmt.Sprintf("i%de", pieceLength) +
+		bencodeString("pieces") + bencodeString(pieces.String())
+	if private {
+		info += bencodeString("private") + "i1e"
+	}
+	info += "e"
+	tiers := "l"
+	for _, url := range announceURLs {
+		tiers += "l" + bencodeString(url) + "e"
+	}
+	tiers += "e"
+	return []byte("d" + bencodeString("announce") + bencodeString(announceURLs[0]) +
+		bencodeString("announce-list") + tiers + bencodeString("info") + info + "e")
+}
+
 func writeContent(t *testing.T, dir, name string, content []byte) {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {

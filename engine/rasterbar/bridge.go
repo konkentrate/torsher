@@ -178,6 +178,10 @@ func (s *Session) PiecePriority(id, piece int) int {
 	return int(C.lt_piece_priority(s.ptr, C.int(id), C.int(piece)))
 }
 
+func (s *Session) KeepPrimaryTracker(id int) bool {
+	return C.lt_keep_primary_tracker(s.ptr, C.int(id)) != 0
+}
+
 func (s *Session) Recheck(id int) bool { return C.lt_force_recheck(s.ptr, C.int(id)) != 0 }
 
 func (s *Session) EnsurePieces(id int, pieces []int, deadlineMs int) bool {

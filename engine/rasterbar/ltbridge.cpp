@@ -418,6 +418,21 @@ int lt_piece_priority(lt_session* s, int id, int piece) {
 	return static_cast<int>(static_cast<unsigned char>(it->second.handle.piece_priority(lt::piece_index_t(piece))));
 }
 
+int lt_keep_primary_tracker(lt_session* s, int id) {
+	if (s == nullptr) return 0;
+	std::lock_guard<std::mutex> lock(s->mu);
+	auto it = s->torrents.find(id);
+	if (it == s->torrents.end()) return 0;
+	auto const trackers = it->second.handle.trackers();
+	if (trackers.size() <= 1) return 1;
+	std::vector<lt::announce_entry> primary;
+	lt::announce_entry entry(trackers.front().url);
+	entry.tier = 0;
+	primary.push_back(entry);
+	it->second.handle.replace_trackers(primary);
+	return 1;
+}
+
 int lt_force_recheck(lt_session* s, int id) {
 	if (s == nullptr) return 0;
 	std::lock_guard<std::mutex> lock(s->mu);

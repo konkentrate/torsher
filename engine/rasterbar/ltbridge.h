@@ -64,6 +64,8 @@ int lt_torrent_status(lt_session* s, int id, lt_status* out);
 int lt_is_piece_complete(lt_session* s, int id, int piece);
 int lt_piece_priority(lt_session* s, int id, int piece);
 int lt_force_recheck(lt_session* s, int id);
+/* Keeps only the first announce URL (private torrents announce once). */
+int lt_keep_primary_tracker(lt_session* s, int id);
 
 /* Sets high-priority deadlines for the given pieces and clears deadlines on
    every other piece. deadline_ms is the delay for the first piece; following
