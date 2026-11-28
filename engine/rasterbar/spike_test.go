@@ -190,12 +190,16 @@ func connectLeecher(t *testing.T, seeder *Session, seedID int, leecher *Session,
 		return seeder.ListenPort() > 0
 	})
 	port := seeder.ListenPort()
-	if !leecher.AddPeer(leechID, "127.0.0.1", port) {
-		t.Fatal("add direct peer")
-	}
-	waitFor(t, 30*time.Second, "peer connection", func() bool {
+	// Retry: a connection attempted before the torrent finished its initial
+	// check can be dropped, and CI runners are slow enough to hit that window.
+	waitFor(t, 60*time.Second, "peer connection", func() bool {
 		st, ok := leecher.Status(leechID)
-		return ok && st.NumPeers > 0
+		if ok && st.NumPeers > 0 {
+			return true
+		}
+		leecher.AddPeer(leechID, "127.0.0.1", port)
+		time.Sleep(250 * time.Millisecond)
+		return false
 	})
 }
 

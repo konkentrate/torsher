@@ -103,7 +103,7 @@ func connectEnginePeer(t *testing.T, seeder *Session, seedID int, engine *testEn
 
 func (e *testEngine) wait(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	waitFor(t, 60*time.Second, what, cond)
+	waitFor(t, 120*time.Second, what, cond)
 }
 
 func infohashOf(t *testing.T, meta []byte) string {
