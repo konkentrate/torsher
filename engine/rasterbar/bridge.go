@@ -6,7 +6,7 @@ package rasterbar
 
 /*
 #cgo CXXFLAGS: -std=c++17 -O2
-#cgo LDFLAGS: -L/usr/local/lib -ltorrent-rasterbar -lboost_system -lssl -lcrypto -lz -ldl -lpthread
+#cgo LDFLAGS: -L/usr/local/lib -Wl,-Bstatic -ltorrent-rasterbar -lboost_system -lssl -lcrypto -lz -Wl,-Bdynamic -ldl -lpthread -lm
 #include <stdlib.h>
 #include "ltbridge.h"
 */

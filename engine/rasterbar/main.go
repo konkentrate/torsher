@@ -110,7 +110,9 @@ func Main() {
 		logger.Error("engine state", "err", err)
 		os.Exit(1)
 	}
-	listenAddr := fmt.Sprintf("0.0.0.0:%d", opts.peerPort)
+	// Both families: an IPv4-only listen socket cannot route IPv6 tracker and
+	// peer endpoints, which makes libtorrent skip those announces entirely.
+	listenAddr := fmt.Sprintf("0.0.0.0:%d,[::]:%d", opts.peerPort, opts.peerPort)
 	outgoing := ""
 	if opts.bindInterface != "" {
 		addresses, err := interfaceAddresses(opts.bindInterface)

@@ -43,7 +43,7 @@ func (a *api) newStreamReader(ctx context.Context, t *torrent, file torrentFile,
 	}
 	a.mu.Unlock()
 	if resume {
-		a.sess.Pause(t.id, false)
+		a.resumeHandle(t)
 	}
 	// libtorrent stores pieces of files at priority 0 in a hidden part file;
 	// giving the streamed file priority 1 writes them straight to its path, so

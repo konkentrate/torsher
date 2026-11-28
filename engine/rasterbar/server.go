@@ -147,6 +147,9 @@ type torrent struct {
 	readers      int
 	// Set when the seeding policy paused the torrent, so a reader can resume it.
 	pausedBySeed bool
+	// Whether this handle is currently paused by us (resume() on an active
+	// torrent aborts in-flight tracker announces).
+	pausedApplied bool
 	speed        speedSample
 	seededTick   time.Time
 }
@@ -422,14 +425,15 @@ func (a *api) openTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir stri
 		return nil, err
 	}
 	entry := &torrent{
-		meta:    meta,
-		info:    info,
-		hash:    hash,
-		id:      id,
-		dir:     dir,
-		files:   filesOf(dir, info),
-		saved:   policy,
-		private: privateInfo(meta),
+		meta:          meta,
+		info:          info,
+		hash:          hash,
+		id:            id,
+		dir:           dir,
+		files:         filesOf(dir, info),
+		saved:         policy,
+		private:       privateInfo(meta),
+		pausedApplied: policy.paused(),
 	}
 	a.mu.Lock()
 	a.torrents = append(a.torrents, entry)
@@ -440,7 +444,7 @@ func (a *api) openTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir stri
 
 func (a *api) applyPolicy(t *torrent) {
 	if t.saved.paused() {
-		a.sess.Pause(t.id, true)
+		a.pauseHandle(t)
 		return
 	}
 	if a.queued(t) {
@@ -456,7 +460,26 @@ func (a *api) applyPolicy(t *torrent) {
 		}
 	}
 	a.sess.SetFiles(t.id, selected, first, low)
-	a.sess.Pause(t.id, false)
+	a.resumeHandle(t)
+}
+
+// resume/pause only when the state changes: calling resume() on an active
+// torrent makes libtorrent abort in-flight tracker announces (announce_skipped).
+func (a *api) pauseHandle(t *torrent) {
+	a.sess.Pause(t.id, true)
+	a.mu.Lock()
+	t.pausedApplied = true
+	a.mu.Unlock()
+}
+
+func (a *api) resumeHandle(t *torrent) {
+	a.mu.Lock()
+	paused := t.pausedApplied
+	t.pausedApplied = false
+	a.mu.Unlock()
+	if paused {
+		a.sess.Pause(t.id, false)
+	}
 }
 
 func effectiveSelection(saved savedTorrent) (selected, first, low []int) {
@@ -563,7 +586,7 @@ func (a *api) setPaused(w http.ResponseWriter, r *http.Request, paused bool) {
 	t.pausedBySeed = false
 	a.mu.Unlock()
 	if paused {
-		a.sess.Pause(t.id, true)
+		a.pauseHandle(t)
 	} else {
 		a.applyPolicy(t)
 	}
@@ -878,17 +901,17 @@ func (a *api) enforceSeeding() {
 		st := a.status(t)
 		complete := st.IsFinished || st.IsSeeding
 		if !saved.seed() && complete && t.readers == 0 && !saved.paused() && !t.pausedBySeed {
-			a.sess.Pause(t.id, true)
 			a.mu.Lock()
 			t.pausedBySeed = true
 			a.mu.Unlock()
+			a.pauseHandle(t)
 			continue
 		}
 		if t.pausedBySeed && (t.readers > 0 || saved.seed()) {
 			a.mu.Lock()
 			t.pausedBySeed = false
 			a.mu.Unlock()
-			a.sess.Pause(t.id, false)
+			a.resumeHandle(t)
 		}
 	}
 }

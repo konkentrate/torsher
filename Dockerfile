@@ -55,7 +55,7 @@ ENV CGO_ENABLED=1
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go build -tags rasterbar -trimpath \
-      -ldflags="-s -w -linkmode external -extldflags -static" \
+      -ldflags="-s -w -linkmode external -extldflags '-static-libstdc++ -static-libgcc'" \
       -o /out/torsher-engine-rasterbar ./cmd/torsher-engine-rasterbar \
  && go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' . \
     | sort -u \
