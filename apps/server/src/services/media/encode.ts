@@ -211,6 +211,10 @@ export function encodeFilterGraph(
   const chain: string[] = []
   let onGpu = plan.hwDecode
   let scaled = false
+  // Кадры, выгруженные из видеокарты до split: ветка первого кадра должна
+  // видеть кадры процессора, иначе metadata=print не сработает и HLS не
+  // получит подтверждение первого кадра.
+  let splitPrefix: string[] | null = null
 
   const gpuScale = (format: string) =>
     plan.encoder === 'vaapi'
@@ -245,6 +249,8 @@ export function encodeFilterGraph(
     // so the frames must be downloaded first. Scaling happens on the GPU
     // before the download, so 4K frames are not copied at full size.
     download()
+    if (plan.hwDecode)
+      splitPrefix = [...chain]
     // Round source timestamps up so a held frame is never replaced early.
     chain.push(`fps=${plan.frameRate}:round=up`)
     if (timeline.trim !== undefined)
@@ -289,21 +295,27 @@ export function encodeFilterGraph(
   }
 
   const source = `[0:${videoStream}]`
-  // Report a decoded timestamp before fps can fill a gap or trim drops preroll.
-  const prefix = timeline
-    ? `${source}split[video][first];[first]select='eq(n,0)',settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file='pipe\\:1':direct=1,nullsink;`
-    : ''
-  const video = timeline ? '[video]' : source
   // Перевод в SDR уже кончается тем же форматом, что нужен кодировщику
   const filters = (list: string[]) =>
     list.filter((filter, i) => filter !== list[i - 1]).join(',')
+  // Report a decoded timestamp before fps can fill a gap or trim drops preroll.
+  // With hardware decode the split must follow the download: select and
+  // metadata are software filters and cannot read GPU frames.
+  const splitTail = `split[video][first];[first]select='eq(n,0)',settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file='pipe\\:1':direct=1,nullsink;`
+  const prefix = timeline
+    ? splitPrefix
+      ? `${source}${filters(splitPrefix)},${splitTail}`
+      : `${source}${splitTail}`
+    : ''
+  const video = timeline ? '[video]' : source
+  const videoChain = splitPrefix ? chain.slice(splitPrefix.length) : chain
 
   if (plan.burnSubtitle === null)
-    return `${prefix}${video}${filters([...chain, ...tail])}[v]`
+    return `${prefix}${video}${filters([...videoChain, ...tail])}[v]`
 
   // Субтитры растягиваются на кадр выхода: холст PGS и VobSub — кадр исходника
   return [
-    `${prefix}${video}${filters(chain)}[base]`,
+    `${prefix}${video}${filters(videoChain)}[base]`,
     `[0:${plan.burnSubtitle}]scale=${width}:${height}[sub]`,
     `[base][sub]${['overlay=eof_action=pass:repeatlast=0', ...tail].join(',')}[v]`,
   ].join(';')

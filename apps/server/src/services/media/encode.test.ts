@@ -212,7 +212,7 @@ describe('encodeFilterGraph', () => {
 
   it('vAAPI с декодером и таймлайном: кадры выгружаются до fps', () => {
     expect(encodeFilterGraph(plan(vaapi, uhd), 0, { trim: 100 })).toBe(
-      '[0:0]split[video][first];[first]select=\'eq(n,0)\',settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file=\'pipe\\:1\':direct=1,nullsink;[video]scale_vaapi=w=1920:h=1080:format=p010le,hwdownload,format=p010le,fps=23.976:round=up,trim=start_pts=100,libplacebo=w=1920:h=1080:tonemapping=bt.2390:peak_detect=0:dithering=none:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:format=yuv420p,format=nv12,hwupload[v]',
+      '[0:0]scale_vaapi=w=1920:h=1080:format=p010le,hwdownload,format=p010le,split[video][first];[first]select=\'eq(n,0)\',settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file=\'pipe\\:1\':direct=1,nullsink;[video]fps=23.976:round=up,trim=start_pts=100,libplacebo=w=1920:h=1080:tonemapping=bt.2390:peak_detect=0:dithering=none:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:format=yuv420p,format=nv12,hwupload[v]',
     )
   })
 
