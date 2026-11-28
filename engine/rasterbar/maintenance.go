@@ -295,6 +295,15 @@ func (a *api) maintenancePrepare(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "manifest_conflict", errors.New("operation id is bound to another manifest"))
 			return
 		}
+		if existing.State == maintenancePending {
+			// A previous prepare was interrupted before the detach completed.
+			if err := a.resumeDetach(existing); err != nil {
+				existing.Error = err.Error()
+				_ = a.maintenance.save(existing)
+				writeError(w, http.StatusConflict, "storage_not_closed", err)
+				return
+			}
+		}
 		writeJSON(w, http.StatusOK, existing.response())
 		return
 	}
@@ -387,6 +396,75 @@ func (a *api) maintenancePrepare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, fence.response())
+}
+
+// resumeDetach completes an interrupted prepare. The session record is the
+// source of truth: a live torrent is detached again, an already removed record
+// means detaching finished before the journal update.
+func (a *api) resumeDetach(fence *maintenanceFence) error {
+	hash, err := hashFromHex(fence.Manifest.InfoHash)
+	if err != nil {
+		return err
+	}
+	if t := a.lookup(hash); t != nil {
+		if err := a.detach(t); err != nil {
+			return err
+		}
+	}
+	_ = a.store.forget(hash)
+	fence.State = maintenanceDetached
+	return a.maintenance.save(fence)
+}
+
+// reattachFromFence restores the saved session and reopens the torrent after a
+// cancelled maintenance; libtorrent rechecks the recovered files.
+func (a *api) reattachFromFence(fence *maintenanceFence) error {
+	policy := *fence.RestoreSession
+	if policy.Private {
+		policy.AwaitingAdmission = true
+		policy.LeftZeroAccepted = false
+		policy.StartAnnounceState = announceNotSent
+	}
+	meta, err := metainfo.Load(strings.NewReader(string(fence.RestoreMeta)))
+	if err != nil {
+		return err
+	}
+	info, err := meta.UnmarshalInfo()
+	if err != nil {
+		return err
+	}
+	if err := a.store.save(meta, func(saved *savedTorrent) { *saved = policy }); err != nil {
+		return err
+	}
+	entry, err := a.newTorrent(meta, &info, torrentDir(a.downloads, policy.Dir), policy)
+	if err != nil {
+		return err
+	}
+	a.applyPolicy(entry)
+	return nil
+}
+
+func (a *api) recoverMaintenance() {
+	if a.maintenance == nil {
+		return
+	}
+	a.maintenance.mu.Lock()
+	defer a.maintenance.mu.Unlock()
+	for _, fence := range a.maintenance.ops {
+		if fence.State != maintenanceReattaching || fence.RestoreSession == nil {
+			continue
+		}
+		if err := a.reattachFromFence(fence); err != nil {
+			fence.Error = err.Error()
+			_ = a.maintenance.save(fence)
+			continue
+		}
+		fence.State = maintenanceCancelled
+		fence.Results = map[string]string{}
+		fence.RestoreMeta = nil
+		fence.RestoreSession = nil
+		_ = a.maintenance.save(fence)
+	}
 }
 
 func (a *api) maintenanceUnlink(w http.ResponseWriter, r *http.Request) {

@@ -222,12 +222,14 @@ pnpm --filter @torsher/server engine:build   # also builds the Rasterbar binary 
 To use a prebuilt Rasterbar binary, set `ENGINE_RASTERBAR_PATH` in
 `apps/server/.env`; it defaults to `torsher-engine-rasterbar` next to `ENGINE_PATH`.
 
-Known limitations of the Rasterbar engine: storage moves and library maintenance
-(detach/unlink) are not implemented yet and return a visible error; magnet links
-resolve for public torrents (private torrents need a `.torrent` file); per-torrent
-connection limits are session-wide in libtorrent. `--bind-interface` is mapped to
-libtorrent's listen/outgoing interfaces. Roll back by selecting the built-in engine
-and restarting; saved torrents and payloads stay untouched.
+Known differences of the Rasterbar engine: a storage move copies the payload with
+rollback/restart recovery and then rechecks it (libtorrent has no completion-preserving
+storage move); library maintenance is identity-pinned and journaled, with its unlink
+implementation available on Linux (other platforms fail closed with a visible error);
+magnet links resolve for public torrents (private torrents need a `.torrent` file);
+per-torrent connection limits are session-wide in libtorrent. `--bind-interface` is
+mapped to libtorrent's listen/outgoing interfaces. Roll back by selecting the built-in
+engine and restarting; saved torrents and payloads stay untouched.
 
 ### Build
 

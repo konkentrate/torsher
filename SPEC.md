@@ -102,6 +102,7 @@ added to libtorrent in the paused state, so no tracker sees them before admissio
 | Piece deadlines | under a 1 MiB/s seeder, a 48 MiB-offset deadline window completed in ~1.5 s while the file start was still missing |
 | Seek via HTTP Range | 64 KiB range at 36 MiB served in ~3.5 s, bytes identical to the source |
 | Restart | paused state and payload reused after a new engine process starts |
+| Move / maintenance (integration tests) | payload moved and reopened, foreign destinations refused, interrupted move rolled back, detach/unlink/finalize, staged-file cancel restore, interrupted prepare resumed, reattach recovery after restart |
 | Live FileList (2026-11-28) | three private torrents accepted at `reactor.filelist.io` with the genuine `libtorrent/2.0.16.0` identity, `accepted` + left-zero markers, no mirror-tracker announces, uploads continuing |
 
 Notes that shaped the design: `set_piece_deadline` alone does not outrank already
@@ -114,9 +115,15 @@ readback confirms the window is applied.
 
 ### Deliberate incompatibilities
 
-- Storage moves and library-maintenance operations are not implemented in the
-  Rasterbar worker: they return `backend_not_supported` (HTTP 501) and the panel
-  shows the error instead of acting.
+- Storage moves copy the payload with the same session journal
+  (`movingTo`/`placed`/`movedFrom`), rollback and restart recovery, then reopen
+  the torrent at the target. libtorrent has no completion-preserving storage move,
+  so the target is rechecked instead of carrying piece completion over.
+- Library maintenance implements the durable fence protocol in
+  `<data>/maintenance/<id>.json`: identity-pinned manifest validation, synchronous
+  detach, staged unlink with per-index `staged`/`removed` results, cancel with
+  stage restore and reattach, finalize, inventory, and source-file previews.
+  Identity-pinned unlink is implemented on Linux; other platforms fail closed.
 - Magnet metadata resolution works for public torrents. A private torrent is
   rejected once its metadata arrives (Torsher policy: private torrents need a
   metainfo file); libtorrent does not fetch metadata for private torrents, so an

@@ -218,6 +218,69 @@ func jsonString(value any) string {
 	return string(data)
 }
 
+func TestMaintenanceResumesInterruptedPrepare(t *testing.T) {
+	t.Setenv("TORSHER_ENGINE_MAINTENANCE_TOKEN", testMaintenanceToken)
+	engine, hash, _ := downloadedTorrent(t, testContent(1<<20), "resume.bin")
+	path := filepath.Join(engine.dir, "resume.bin")
+	manifest := testManifest(t, engine.dir, []string{path}, hash, 4)
+	// A crash after journaling but before the detach completed.
+	engine.api.maintenance.mu.Lock()
+	fence := &maintenanceFence{ID: "op-6", Manifest: manifest, State: maintenancePending, Results: map[string]string{}}
+	engine.api.maintenance.ops["op-6"] = fence
+	if err := engine.api.maintenance.save(fence); err != nil {
+		t.Fatal(err)
+	}
+	engine.api.maintenance.mu.Unlock()
+
+	resp := maintenanceDo(t, engine, http.MethodPost, "/maintenance/op-6/prepare", manifest)
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("resumed prepare: %s %s", resp.Status, body)
+	}
+	if fence := fenceOf(t, engine, "op-6"); fence.State != maintenanceDetached {
+		t.Fatalf("state: %s", fence.State)
+	}
+	if len(engine.list(t)) != 0 {
+		t.Fatal("torrent still live after resumed detach")
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatal("payload removed during detach")
+	}
+}
+
+func TestMaintenanceRecoversReattachOnStartup(t *testing.T) {
+	t.Setenv("TORSHER_ENGINE_MAINTENANCE_TOKEN", testMaintenanceToken)
+	engine, hash, _ := downloadedTorrent(t, testContent(1<<20), "recover.bin")
+	path := filepath.Join(engine.dir, "recover.bin")
+	manifest := testManifest(t, engine.dir, []string{path}, hash, 4)
+	resp := maintenanceDo(t, engine, http.MethodPost, "/maintenance/op-7/prepare", manifest)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("prepare: %s", resp.Status)
+	}
+	// A crash during cancel left the fence reattaching.
+	engine.api.maintenance.mu.Lock()
+	fence := engine.api.maintenance.ops["op-7"]
+	fence.State = maintenanceReattaching
+	if err := engine.api.maintenance.save(fence); err != nil {
+		t.Fatal(err)
+	}
+	engine.api.maintenance.mu.Unlock()
+	engine.server.Close()
+	engine.api.shutdown()
+
+	restarted := newTestEngineAt(t, engine.dir, engine.stateDir)
+	restarted.api.restore()
+	if fence := fenceOf(t, restarted, "op-7"); fence.State != maintenanceCancelled {
+		t.Fatalf("state after recovery: %s", fence.State)
+	}
+	restarted.wait(t, "recovered torrent", func() bool {
+		states := restarted.list(t)
+		return len(states) == 1 && states[0].BytesCompleted == int64(1<<20)
+	})
+}
+
 func TestMaintenanceBlocksDeleteAndStream(t *testing.T) {
 	t.Setenv("TORSHER_ENGINE_MAINTENANCE_TOKEN", testMaintenanceToken)
 	engine, hash, meta := downloadedTorrent(t, testContent(1<<20), "guarded.bin")

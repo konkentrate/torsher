@@ -28,7 +28,7 @@ connection limits, bind interface) are listed at the end and surfaced to the use
 - [x] Enforce private-torrent rules (single primary tracker, no DHT/PEX for private torrents, paused until admission) and report started/completed/stopped plus transfer counters (as far as libtorrent exposes them).
 - [x] Preserve per-torrent seeding behavior: continued seeding after playback, `seed=false` pause when idle, uploaded/seeded counters flushed to the shared session.
 - [x] Map networking controls: total rate/connection limits work; `--bind-interface` maps to libtorrent listen/outgoing interfaces. Per-torrent connection limits are session-wide in libtorrent (documented); the nftables guard stays with the built-in engine.
-- [ ] Storage move and library-maintenance endpoints: return `backend_not_supported` (501) with a visible panel error; not yet ported.
+- [x] Storage moves with journal/rollback/restart recovery and recheck after the copy; library maintenance with a durable fence, identity-pinned staged unlink, cancel/reattach and finalize (Linux; other platforms fail closed).
 - [x] Magnet metadata resolution via libtorrent metadata download, with private torrents rejected on policy.
 
 ## 4. Verification and release
@@ -40,6 +40,6 @@ connection limits, bind interface) are listed at the end and surfaced to the use
 - [x] Document installation, supported platforms, restart behavior, limitations, and rollback in README/SPEC.
 
 ## Remaining before full parity claim
-1. Port storage move (journal, rollback) and library-maintenance detach/unlink to the Rasterbar worker or share them with the built-in engine.
-2. Per-torrent connection limits are session-wide in libtorrent; only `connsTotal` is applied. The nftables network guard only runs for the built-in engine.
-3. Performance: `GET /torrents` recomputes per-file progress from the piece bitfield; cache it for large libraries.
+1. Per-torrent connection limits are session-wide in libtorrent; only `connsTotal` is applied. The nftables network guard only runs for the built-in engine.
+2. Tracker error codes are mapped coarsely (`rejected`); refine when the tracker UI needs it.
+3. Maintenance unlink is Linux-only; add the equivalent identity-pinned primitive for other platforms if the engine is packaged there.

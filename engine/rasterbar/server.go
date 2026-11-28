@@ -1101,6 +1101,7 @@ func (a *api) restore() {
 		entry.saved.Selected = selected
 		a.applyPolicy(entry)
 	}
+	a.recoverMaintenance()
 	a.restored.Store(true)
 }
 
