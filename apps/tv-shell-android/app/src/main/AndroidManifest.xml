@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Inline speech recognition records in the app; the recognizer service
+       handles the audio. Without a microphone the shell falls back to the
+       system voice dialog. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-feature
+    android:name="android.hardware.microphone"
+    android:required="false" />
 
   <!-- Android 11+ скрывает пакеты: без queries системный распознаватель речи
        не находится и кнопка микрофона не появилась бы -->

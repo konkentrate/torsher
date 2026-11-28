@@ -45,6 +45,26 @@ it('only offers voice when the shell reports a recognizer', async () => {
   expect(withoutRecognizer.hasVoiceSearch).toBe(false)
 })
 
+it('posts a voice request and delivers live partial text', async () => {
+  const shell = await import('./android.ts')
+  shell.connectAndroidShell()
+  const onStarted = vi.fn()
+  const onPartial = vi.fn()
+  shell.onVoiceSearchStarted(onStarted)
+  shell.onVoiceSearchPartial(onPartial)
+
+  shell.requestVoiceSearch()
+  bridge.send({ type: 'voice.search.started' })
+  bridge.send({ type: 'voice.search.partial', query: 'Arri' })
+  expect(onStarted).toHaveBeenCalledTimes(1)
+  expect(onPartial).toHaveBeenCalledWith('Arri')
+
+  shell.cancelVoiceSearch()
+  expect(bridge.postMessage).toHaveBeenLastCalledWith(
+    JSON.stringify({ type: 'voice.search.cancel' }),
+  )
+})
+
 it('posts a voice request and delivers the recognized text', async () => {
   const shell = await import('./android.ts')
   shell.connectAndroidShell()

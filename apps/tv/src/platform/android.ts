@@ -41,6 +41,7 @@ type ShellMessage
     | { type: 'server.change' }
     | { type: 'screen.keepOn', on: boolean }
     | { type: 'voice.search' }
+    | { type: 'voice.search.cancel' }
     | { type: 'voice.search.unavailable' }
     | PlayerCommand
 
@@ -57,6 +58,8 @@ function bridge(): ShellBridge | undefined {
 
 const shellBridge = bridge()
 let voiceSearchListener: ((query: string | null) => void) | undefined
+let voiceStartedListener: (() => void) | undefined
+let voicePartialListener: ((text: string) => void) | undefined
 let voiceUnavailableListener: (() => void) | undefined
 
 /** Витрина открыта в оболочке Android TV и мост доступен */
@@ -98,6 +101,26 @@ export function onVoiceSearchResult(
   return () => {
     if (voiceSearchListener === listener)
       voiceSearchListener = undefined
+  }
+}
+
+export function cancelVoiceSearch() {
+  post({ type: 'voice.search.cancel' })
+}
+
+export function onVoiceSearchStarted(listener?: () => void) {
+  voiceStartedListener = listener
+  return () => {
+    if (voiceStartedListener === listener)
+      voiceStartedListener = undefined
+  }
+}
+
+export function onVoiceSearchPartial(listener?: (text: string) => void) {
+  voicePartialListener = listener
+  return () => {
+    if (voicePartialListener === listener)
+      voicePartialListener = undefined
   }
 }
 
@@ -149,6 +172,12 @@ export function connectAndroidShell() {
 
     if (message.type === 'key' && typeof message.keyCode === 'number') {
       dispatchKey(message.keyCode)
+    }
+    else if (message.type === 'voice.search.started') {
+      voiceStartedListener?.()
+    }
+    else if (message.type === 'voice.search.partial' && typeof message.query === 'string') {
+      voicePartialListener?.(message.query)
     }
     else if (message.type === 'voice.search.result') {
       voiceSearchListener?.(

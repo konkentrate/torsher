@@ -1,10 +1,14 @@
 package app.torsher.androidtv
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -33,6 +37,48 @@ class MainActivity : ComponentActivity() {
             null
         }
         showcase?.send(ShellEvent.voiceSearchResult(query))
+    }
+
+    // Inline recognition: no system dialog, partial text while speaking.
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var pendingVoiceSearch = false
+
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!pendingVoiceSearch)
+            return@registerForActivityResult
+        pendingVoiceSearch = false
+        if (granted) startInlineRecognition() else startVoiceIntent()
+    }
+
+    private val recognitionListener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) = Unit
+        override fun onBeginningOfSpeech() = Unit
+        override fun onRmsChanged(rmsdB: Float) = Unit
+        override fun onBufferReceived(buffer: ByteArray?) = Unit
+        override fun onEndOfSpeech() = Unit
+        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+        override fun onPartialResults(partialResults: Bundle?) {
+            partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                ?.firstOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?.let { showcase?.send(ShellEvent.voiceSearchPartial(it)) }
+        }
+
+        override fun onResults(results: Bundle?) {
+            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+            showcase?.send(ShellEvent.voiceSearchResult(text))
+        }
+
+        override fun onError(error: Int) {
+            when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                    showcase?.send(ShellEvent.voiceSearchResult(null))
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                    showcase?.send(ShellEvent.voiceSearchUnavailable())
+                else -> fallbackToVoiceIntent()
+            }
+        }
     }
 
     // Декодеры и выход звука за время работы не меняются: профиль собираем раз
@@ -100,6 +146,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        speechRecognizer?.destroy()
+        speechRecognizer = null
         closeShowcase()
         super.onDestroy()
     }
@@ -170,6 +218,42 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startVoiceSearch() {
+        if (hasInlineRecognizer(this)) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                startInlineRecognition()
+            } else {
+                pendingVoiceSearch = true
+                micPermission.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            return
+        }
+        startVoiceIntent()
+    }
+
+    private fun startInlineRecognition() {
+        val recognizer = speechRecognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also {
+            it.setRecognitionListener(recognitionListener)
+            speechRecognizer = it
+        }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        showcase?.send(ShellEvent.voiceSearchStarted())
+        try {
+            recognizer.startListening(intent)
+        } catch (_: SecurityException) {
+            showcase?.send(ShellEvent.voiceSearchUnavailable())
+        }
+    }
+
+    private fun stopInlineRecognition() {
+        speechRecognizer?.cancel()
+    }
+
+    // Fallback: the system voice dialog, for TVs without an inline recognizer
+    // service or when it errors out. It is the only path on many devices.
+    private fun startVoiceIntent() {
         if (!hasSpeechRecognizer(this)) {
             showcase?.send(ShellEvent.voiceSearchUnavailable())
             return
@@ -186,6 +270,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun fallbackToVoiceIntent() {
+        stopInlineRecognition()
+        startVoiceIntent()
+    }
+
     private fun keepScreenOn(on: Boolean) {
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -198,6 +287,7 @@ class MainActivity : ComponentActivity() {
                 ShowcaseMessage.BackUnhandled -> finish()
                 ShowcaseMessage.ChangeServer -> showAddress()
                 ShowcaseMessage.VoiceSearch -> startVoiceSearch()
+                ShowcaseMessage.VoiceSearchCancel -> stopInlineRecognition()
                 is ShowcaseMessage.KeepScreenOn -> keepScreenOn(message.on)
                 is ShowcaseMessage.Player -> player.handle(message.command)
             }

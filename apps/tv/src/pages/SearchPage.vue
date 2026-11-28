@@ -30,9 +30,12 @@ import { addRecent, loadRecent, saveRecent } from '../lib/recentSearches.ts'
 import { stackOffset } from '../lib/rowStack.ts'
 import { noteReleaseOutcome, setReleaseTitle } from '../releaseMatch.ts'
 import {
+  cancelVoiceSearch,
   hasVoiceSearch,
   isAndroidShell,
+  onVoiceSearchPartial,
   onVoiceSearchResult,
+  onVoiceSearchStarted,
   onVoiceSearchUnavailable,
   requestVoiceSearch,
 } from '../platform/android.ts'
@@ -116,8 +119,23 @@ function retryShown() {
 }
 
 function startVoiceSearch() {
+  if (voiceSearchPending.value) {
+    cancelVoiceSearch()
+    voiceSearchPending.value = false
+
+    return
+  }
+
   voiceSearchPending.value = requestVoiceSearch()
 }
+
+const stopVoiceStarted = onVoiceSearchStarted(() => {
+  voiceSearchPending.value = true
+})
+
+const stopVoicePartial = onVoiceSearchPartial((text) => {
+  query.value = text
+})
 
 const stopVoiceSearch = onVoiceSearchResult((text) => {
   voiceSearchPending.value = false
@@ -282,8 +300,12 @@ onActivated(() => {
 })
 
 onBeforeUnmount(() => {
+  if (voiceSearchPending.value)
+    cancelVoiceSearch()
   stopFocus()
   stopVoiceSearch()
+  stopVoiceStarted()
+  stopVoicePartial()
   stopVoiceUnavailable()
 })
 </script>
@@ -307,10 +329,16 @@ onBeforeUnmount(() => {
             v-if="isAndroidShell && hasVoiceSearch"
             v-focusable
             class="search__voice"
+            :class="{ 'search__voice--listening': voiceSearchPending }"
             type="button"
-            :aria-label="t('search.voice')"
-            :title="t('search.voice')"
-            :disabled="voiceSearchPending"
+            :aria-label="
+              voiceSearchPending
+                ? t('search.voiceListening')
+                : t('search.voice')
+            "
+            :title="
+              voiceSearchPending ? t('search.voiceListening') : t('search.voice')
+            "
             @click="startVoiceSearch"
           >
             <AppIcon name="microphone" />
@@ -468,6 +496,18 @@ onBeforeUnmount(() => {
 
 .search__voice:disabled {
   opacity: 0.55;
+}
+
+.search__voice--listening {
+  animation: search-voice-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes search-voice-pulse {
+  50% {
+    background: var(--color-focus);
+    color: var(--color-bg);
+    transform: scale(1.06);
+  }
 }
 
 .search__note {

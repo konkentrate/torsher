@@ -3,6 +3,7 @@ package app.torsher.androidtv
 import android.content.Context
 import android.content.Intent
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.view.KeyEvent
 import org.json.JSONException
 import org.json.JSONObject
@@ -22,6 +23,9 @@ sealed interface ShowcaseMessage {
     data object ChangeServer : ShowcaseMessage
 
     data object VoiceSearch : ShowcaseMessage
+
+    /** «Отмени распознавание»: поток закрылся или нажали ещё раз */
+    data object VoiceSearchCancel : ShowcaseMessage
 
     /** Видео или заставка витрины: экран не гаснет, пока `on` */
     data class KeepScreenOn(val on: Boolean) : ShowcaseMessage
@@ -70,6 +74,7 @@ fun parseShowcaseMessage(json: String): ShowcaseMessage? {
         "back.unhandled" -> ShowcaseMessage.BackUnhandled
         "server.change" -> ShowcaseMessage.ChangeServer
         "voice.search" -> ShowcaseMessage.VoiceSearch
+        "voice.search.cancel" -> ShowcaseMessage.VoiceSearchCancel
         "screen.keepOn" -> ShowcaseMessage.KeepScreenOn(message.optBoolean("on"))
         else -> parsePlayerCommand(type, message)?.let(ShowcaseMessage::Player)
     }
@@ -102,6 +107,15 @@ object ShellEvent {
         .put("query", query)
         .toString()
 
+    fun voiceSearchStarted(): String = JSONObject()
+        .put("type", "voice.search.started")
+        .toString()
+
+    fun voiceSearchPartial(text: String): String = JSONObject()
+        .put("type", "voice.search.partial")
+        .put("query", text)
+        .toString()
+
     fun voiceSearchUnavailable(): String = JSONObject()
         .put("type", "voice.search.unavailable")
         .toString()
@@ -113,6 +127,11 @@ object ShellEvent {
  */
 fun hasSpeechRecognizer(context: Context): Boolean = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
     .resolveActivity(context.packageManager) != null
+
+/** Inline recognition (no system dialog) is possible when a recognizer service exists. */
+fun hasInlineRecognizer(context: Context): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+
+fun hasVoiceSearch(context: Context): Boolean = hasInlineRecognizer(context) || hasSpeechRecognizer(context)
 
 fun documentStartScript(version: String, deviceProfile: JSONObject, voiceSearch: Boolean): String {
     val shell = JSONObject()

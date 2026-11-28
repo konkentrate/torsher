@@ -41,7 +41,7 @@ class Showcase(
         fun onRenderProcessGone()
     }
 
-    private val voiceSearch = hasSpeechRecognizer(context)
+    private val voiceSearch = hasVoiceSearch(context)
 
     val view = WebView(context)
 

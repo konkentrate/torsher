@@ -14,6 +14,7 @@ class ShellBridgeTest {
         assertEquals(ShowcaseMessage.BackUnhandled, parseShowcaseMessage("""{"type":"back.unhandled"}"""))
         assertEquals(ShowcaseMessage.ChangeServer, parseShowcaseMessage("""{"type":"server.change"}"""))
         assertEquals(ShowcaseMessage.VoiceSearch, parseShowcaseMessage("""{"type":"voice.search"}"""))
+        assertEquals(ShowcaseMessage.VoiceSearchCancel, parseShowcaseMessage("""{"type":"voice.search.cancel"}"""))
         assertEquals(
             ShowcaseMessage.KeepScreenOn(true),
             parseShowcaseMessage("""{"type":"screen.keepOn","on":true}"""),
@@ -50,6 +51,15 @@ class ShellBridgeTest {
 
         assertEquals("voice.search.result", result.getString("type"))
         assertEquals("Arrival", result.getString("query"))
+    }
+
+    @Test
+    fun voiceSearchEventsCarryTheState() {
+        assertEquals("voice.search.started", JSONObject(ShellEvent.voiceSearchStarted()).getString("type"))
+
+        val partial = JSONObject(ShellEvent.voiceSearchPartial("Arr"))
+        assertEquals("voice.search.partial", partial.getString("type"))
+        assertEquals("Arr", partial.getString("query"))
     }
 
     @Test
