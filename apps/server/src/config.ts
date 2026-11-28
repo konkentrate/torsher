@@ -104,6 +104,11 @@ export const config = {
     return process.env.ENGINE_PATH || undefined
   },
 
+  // Бинарник libtorrent-rasterbar; по умолчанию рядом с основным движком
+  get engineRasterbarPath() {
+    return process.env.ENGINE_RASTERBAR_PATH || undefined
+  },
+
   // Порт для входящих соединений пиров по умолчанию; 0 — не задан, порт
   // выбирается один раз и хранится в настройках торрента
   get enginePeerPort() {

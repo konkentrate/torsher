@@ -1,7 +1,11 @@
 import { z } from 'zod'
 import { seedModes } from '../db/schema.ts'
 import { engineNetworkBinding } from '../services/engine/client.ts'
-import { encryptionModes, restartKeys } from '../services/torrents/settings.ts'
+import {
+  encryptionModes,
+  engineBackends,
+  restartKeys,
+} from '../services/torrents/settings.ts'
 
 // 10 ГБ/с — больше любого домашнего канала; дальше — опечатка
 const MAX_SPEED = 10_000_000_000
@@ -41,6 +45,7 @@ const values = z.object({
   pex: z.boolean(),
   encryption: z.enum(encryptionModes),
   bindInterface: z.string(),
+  engine: z.enum(engineBackends),
 })
 
 export const torrentSettingValues = values.meta({ id: 'torrentSettingValues' })

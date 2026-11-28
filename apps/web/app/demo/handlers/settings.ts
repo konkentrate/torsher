@@ -286,6 +286,7 @@ const RESTART_KEYS: RestartKey[] = [
   'pex',
   'encryption',
   'bindInterface',
+  'engine',
 ]
 
 const torrentDefaults: TorrentSettingValues = {
@@ -301,6 +302,7 @@ const torrentDefaults: TorrentSettingValues = {
   dht: true,
   pex: true,
   encryption: 'prefer',
+  engine: 'anacrolix',
   bindInterface: '',
 }
 

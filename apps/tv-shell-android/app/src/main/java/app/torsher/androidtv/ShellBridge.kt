@@ -18,6 +18,8 @@ sealed interface ShowcaseMessage {
     /** «Сменить сервер»: экран адреса */
     data object ChangeServer : ShowcaseMessage
 
+    data object VoiceSearch : ShowcaseMessage
+
     /** Видео или заставка витрины: экран не гаснет, пока `on` */
     data class KeepScreenOn(val on: Boolean) : ShowcaseMessage
 
@@ -64,6 +66,7 @@ fun parseShowcaseMessage(json: String): ShowcaseMessage? {
         "ready" -> ShowcaseMessage.Ready
         "back.unhandled" -> ShowcaseMessage.BackUnhandled
         "server.change" -> ShowcaseMessage.ChangeServer
+        "voice.search" -> ShowcaseMessage.VoiceSearch
         "screen.keepOn" -> ShowcaseMessage.KeepScreenOn(message.optBoolean("on"))
         else -> parsePlayerCommand(type, message)?.let(ShowcaseMessage::Player)
     }
@@ -90,6 +93,11 @@ fun showcaseKeyCode(androidKeyCode: Int): Int? = SHOWCASE_KEYS[androidKeyCode]
 /** События оболочки для витрины */
 object ShellEvent {
     fun key(keyCode: Int): String = JSONObject().put("type", "key").put("keyCode", keyCode).toString()
+
+    fun voiceSearchResult(query: String?): String = JSONObject()
+        .put("type", "voice.search.result")
+        .put("query", query)
+        .toString()
 }
 
 /**

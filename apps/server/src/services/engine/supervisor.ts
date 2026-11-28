@@ -24,7 +24,8 @@ type EngineLog = Pick<FastifyBaseLogger, 'debug' | 'info' | 'warn' | 'error'>
 type KillReason = 'liveness' | 'unresponsive' | 'restart'
 
 export interface EngineSupervisorOptions {
-  binaryPath: string
+  /** Путь или функция: смена движка выбирает другой бинарник при следующем запуске */
+  binaryPath: string | (() => string)
   /** Аргументы запуска; порт HTTP API выбирается заново при каждом старте */
   args: (apiPort: number) => string[]
   log: EngineLog
@@ -245,6 +246,10 @@ export function createEngineSupervisor(options: EngineSupervisorOptions) {
   const pickPort = options.findFreePort ?? findFreePort
   const checkHealth = options.checkHealth ?? defaultCheckHealth
   const binaryExists = options.binaryExists ?? existsSync
+  const binaryPath = () =>
+    typeof options.binaryPath === 'function'
+      ? options.binaryPath()
+      : options.binaryPath
   const restartDelays = options.restartDelaysMs ?? DEFAULT_RESTART_DELAYS_MS
   const stableAfterMs = options.stableAfterMs ?? 60_000
   const healthTimeoutMs = options.healthTimeoutMs ?? 20_000
@@ -511,10 +516,12 @@ export function createEngineSupervisor(options: EngineSupervisorOptions) {
     if (stopping)
       return
 
-    if (!binaryExists(options.binaryPath)) {
+    const binary = binaryPath()
+
+    if (!binaryExists(binary)) {
       if (status !== 'missing') {
         log.warn(
-          `Engine binary not found at ${options.binaryPath}: run \`pnpm --filter @torsher/server engine:build\` or set ENGINE_PATH`,
+          `Engine binary not found at ${binary}: run \`pnpm --filter @torsher/server engine:build\` or set ENGINE_PATH`,
         )
       }
 
@@ -532,7 +539,7 @@ export function createEngineSupervisor(options: EngineSupervisorOptions) {
       return
 
     const baseUrl = `http://127.0.0.1:${port}`
-    const proc = spawnProcess(options.binaryPath, options.args(port))
+    const proc = spawnProcess(binary, options.args(port))
 
     child = proc
     current = proc

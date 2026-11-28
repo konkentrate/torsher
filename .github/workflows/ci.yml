@@ -89,6 +89,20 @@ jobs:
 
       - run: CGO_ENABLED=0 go build -o /dev/null .
 
+  engine-rasterbar:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'push' || needs.changes.outputs.engine == 'true') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pin 2.0.16 and build it exactly like the release image does.
+      - run: docker build -f docker/rasterbar-dev.Dockerfile -t torsher-rasterbar-dev .
+
+      - run: >-
+          docker run --rm -v "$PWD":/src -w /src/engine torsher-rasterbar-dev
+          go test -tags rasterbar ./rasterbar/ -count=1
+
   android:
     needs: changes
     # Same as the engine: always on main, on PRs only when the app changes

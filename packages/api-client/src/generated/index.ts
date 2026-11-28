@@ -4051,6 +4051,7 @@ export interface TorrentSettingValuesInput {
   pex: boolean;
   encryption: "prefer" | "require";
   bindInterface: string;
+  engine: "anacrolix" | "rasterbar";
 }
 
 export interface UpdateTorrentSettingsInput {
@@ -4095,6 +4096,7 @@ export interface UpdateTorrentSettingsInput {
    * @pattern ^(?!\.{1,2}$)[\w.@-]*$
    */
   bindInterface?: string;
+  engine?: "anacrolix" | "rasterbar";
 }
 
 export interface TorrentSettingsInput {
@@ -4119,7 +4121,7 @@ export interface TorrentSettingsInput {
   bindInterfaceEnv: string | null;
   networkBinding: EngineNetworkBindingInput | null;
   pendingRestart: (
-    "peerPort" | "upnp" | "dht" | "pex" | "encryption" | "bindInterface"
+    "peerPort" | "upnp" | "dht" | "pex" | "encryption" | "bindInterface" | "engine"
   )[];
   restartBlocked: "not_running" | "moving" | null;
   activeStreams: number;
@@ -14460,6 +14462,7 @@ export interface TorrentSettingValues {
   pex: boolean;
   encryption: "prefer" | "require";
   bindInterface: string;
+  engine: "anacrolix" | "rasterbar";
 }
 
 export interface UpdateTorrentSettings {
@@ -14504,6 +14507,7 @@ export interface UpdateTorrentSettings {
    * @pattern ^(?!\.{1,2}$)[\w.@-]*$
    */
   bindInterface?: string;
+  engine?: "anacrolix" | "rasterbar";
 }
 
 export interface TorrentSettings {
@@ -14528,7 +14532,7 @@ export interface TorrentSettings {
   bindInterfaceEnv: string | null;
   networkBinding: EngineNetworkBinding | null;
   pendingRestart: (
-    "peerPort" | "upnp" | "dht" | "pex" | "encryption" | "bindInterface"
+    "peerPort" | "upnp" | "dht" | "pex" | "encryption" | "bindInterface" | "engine"
   )[];
   restartBlocked: "not_running" | "moving" | null;
   activeStreams: number;
