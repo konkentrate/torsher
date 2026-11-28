@@ -88,6 +88,18 @@ func (e *testEngine) state(t *testing.T, hash string) torrentState {
 	return torrentState{}
 }
 
+func connectEnginePeer(t *testing.T, seeder *Session, seedID int, engine *testEngine) {
+	t.Helper()
+	engine.api.mu.Lock()
+	if len(engine.api.torrents) == 0 {
+		engine.api.mu.Unlock()
+		t.Fatal("engine has no torrent")
+	}
+	leechID := engine.api.torrents[0].id
+	engine.api.mu.Unlock()
+	connectLeecher(t, seeder, seedID, engine.api.sess, leechID)
+}
+
 func (e *testEngine) wait(t *testing.T, what string, cond func() bool) {
 	t.Helper()
 	waitFor(t, 60*time.Second, what, cond)
@@ -342,10 +354,7 @@ func TestWorkerSeekPrioritizesWindow(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("add: %s", resp.Status)
 	}
-	engine.wait(t, "peer", func() bool {
-		st := engine.api.lookup(engine.api.torrents[0].hash)
-		return engine.api.status(st).NumPeers > 0
-	})
+	connectEnginePeer(t, seeder, seedID, engine)
 
 	target := int64(36 << 20)
 	req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/torrents/%s/files/0/stream?window=%d", engine.server.URL, hash, 1<<20), nil)

@@ -536,6 +536,23 @@ int lt_clear_deadlines(lt_session* s, int id) {
 	return 1;
 }
 
+int lt_session_listen_port(lt_session* s) {
+	if (s == nullptr) return 0;
+	return static_cast<int>(s->ses.listen_port());
+}
+
+int lt_add_peer(lt_session* s, int id, const char* ip, int port) {
+	if (s == nullptr || ip == nullptr || port <= 0) return 0;
+	std::lock_guard<std::mutex> lock(s->mu);
+	auto it = s->torrents.find(id);
+	if (it == s->torrents.end()) return 0;
+	lt::error_code ec;
+	auto address = lt::make_address(ip, ec);
+	if (ec) return 0;
+	it->second.handle.connect_peer(lt::tcp::endpoint(address, static_cast<unsigned short>(port)), {});
+	return 1;
+}
+
 int lt_session_apply_limits(lt_session* s, long long download_limit, long long upload_limit, int conns_limit) {
 	if (s == nullptr) return 0;
 	lt::settings_pack p;

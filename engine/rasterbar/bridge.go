@@ -218,6 +218,16 @@ func (s *Session) ExclusivePieces(id int, pieces []int, deadlineMs int) bool {
 	return C.lt_exclusive_pieces(s.ptr, C.int(id), ptr, C.int(len(pieces)), C.int(deadlineMs)) != 0
 }
 
+func (s *Session) ListenPort() int {
+	return int(C.lt_session_listen_port(s.ptr))
+}
+
+func (s *Session) AddPeer(id int, ip string, port int) bool {
+	address := C.CString(ip)
+	defer C.free(unsafe.Pointer(address))
+	return C.lt_add_peer(s.ptr, C.int(id), address, C.int(port)) != 0
+}
+
 func (s *Session) ApplyLimits(download, upload int64, conns int) {
 	C.lt_session_apply_limits(s.ptr, C.longlong(download), C.longlong(upload), C.int(conns))
 }
