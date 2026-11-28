@@ -39,6 +39,8 @@ jobs:
           fi
           echo "version=$package" >> "$GITHUB_OUTPUT"
           case "$package" in
+            # Personal fork builds end in -kon: stable for signing and the APK.
+            *-kon) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
             *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
           esac
@@ -52,7 +54,8 @@ jobs:
   # the app
   webos:
     needs: version
-    if: needs.version.outputs.prerelease == 'false'
+    # ares-package accepts only N.N.N, so -kon builds ship without the webOS app
+    if: needs.version.outputs.prerelease == 'false' && !endsWith(needs.version.outputs.version, '-kon')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
