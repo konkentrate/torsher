@@ -872,7 +872,7 @@ async function prepare(
     // with the Debian ffmpeg in the image it stalls the segment muxer before the
     // first segment (audio-only 0.ts, empty list) even when the same command
     // works on the host. Use the proven keyframe/segment_times path until the
-    // pipeline is fixed; see HLS timeline tests.
+    // pipeline is fixed and has an end-to-end test.
     const starts = encode
       ? segmentStarts(videoEnd, null)
       : segmentStarts(videoEnd, cues)
