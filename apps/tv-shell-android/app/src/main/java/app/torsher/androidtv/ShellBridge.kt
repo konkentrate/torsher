@@ -1,8 +1,6 @@
 package app.torsher.androidtv
 
 import android.content.Context
-import android.content.Intent
-import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.KeyEvent
 import org.json.JSONException
@@ -125,13 +123,8 @@ object ShellEvent {
  * Выполняется в странице сервера до её скриптов: по `window.TorsherShell`
  * витрина узнаёт, что открыта в оболочке Android, и включает мост.
  */
-fun hasSpeechRecognizer(context: Context): Boolean = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-    .resolveActivity(context.packageManager) != null
-
 /** Inline recognition (no system dialog) is possible when a recognizer service exists. */
 fun hasInlineRecognizer(context: Context): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
-
-fun hasVoiceSearch(context: Context): Boolean = hasInlineRecognizer(context) || hasSpeechRecognizer(context)
 
 fun documentStartScript(version: String, deviceProfile: JSONObject, voiceSearch: Boolean): String {
     val shell = JSONObject()

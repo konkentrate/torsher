@@ -14,9 +14,6 @@
        не находится и кнопка микрофона не появилась бы -->
   <queries>
     <intent>
-      <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
-    </intent>
-    <intent>
       <action android:name="android.speech.RecognitionService" />
     </intent>
   </queries>

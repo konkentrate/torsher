@@ -1,7 +1,6 @@
 package app.torsher.androidtv
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -30,15 +29,6 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : ComponentActivity() {
     private val store by lazy { ServerStore(this) }
-    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val query = if (result.resultCode == RESULT_OK) {
-            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        } else {
-            null
-        }
-        showcase?.send(ShellEvent.voiceSearchResult(query))
-    }
-
     // Inline recognition: no system dialog, partial text while speaking.
     private var speechRecognizer: SpeechRecognizer? = null
     private var pendingVoiceSearch = false
@@ -47,7 +37,7 @@ class MainActivity : ComponentActivity() {
         if (!pendingVoiceSearch)
             return@registerForActivityResult
         pendingVoiceSearch = false
-        if (granted) startInlineRecognition() else startVoiceIntent()
+        if (granted) startInlineRecognition() else showcase?.send(ShellEvent.voiceSearchUnavailable())
     }
 
     private val recognitionListener = object : RecognitionListener {
@@ -74,9 +64,7 @@ class MainActivity : ComponentActivity() {
             when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
                     showcase?.send(ShellEvent.voiceSearchResult(null))
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                    showcase?.send(ShellEvent.voiceSearchUnavailable())
-                else -> fallbackToVoiceIntent()
+                else -> showcase?.send(ShellEvent.voiceSearchUnavailable())
             }
         }
     }
@@ -218,16 +206,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startVoiceSearch() {
-        if (hasInlineRecognizer(this)) {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                startInlineRecognition()
-            } else {
-                pendingVoiceSearch = true
-                micPermission.launch(Manifest.permission.RECORD_AUDIO)
-            }
+        if (!hasInlineRecognizer(this)) {
+            showcase?.send(ShellEvent.voiceSearchUnavailable())
             return
         }
-        startVoiceIntent()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startInlineRecognition()
+        } else {
+            pendingVoiceSearch = true
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     private fun startInlineRecognition() {
@@ -249,30 +237,6 @@ class MainActivity : ComponentActivity() {
 
     private fun stopInlineRecognition() {
         speechRecognizer?.cancel()
-    }
-
-    // Fallback: the system voice dialog, for TVs without an inline recognizer
-    // service or when it errors out. It is the only path on many devices.
-    private fun startVoiceIntent() {
-        if (!hasSpeechRecognizer(this)) {
-            showcase?.send(ShellEvent.voiceSearchUnavailable())
-            return
-        }
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.shell_voice_prompt))
-        try {
-            speechLauncher.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            showcase?.send(ShellEvent.voiceSearchUnavailable())
-        } catch (_: SecurityException) {
-            showcase?.send(ShellEvent.voiceSearchUnavailable())
-        }
-    }
-
-    private fun fallbackToVoiceIntent() {
-        stopInlineRecognition()
-        startVoiceIntent()
     }
 
     private fun keepScreenOn(on: Boolean) {
