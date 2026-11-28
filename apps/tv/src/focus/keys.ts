@@ -76,14 +76,50 @@ function isTextField(target: EventTarget | null) {
   )
 }
 
+interface Caret {
+  start: number
+  end: number
+  length: number
+}
+
+// Поля, у которых нет каретки (number, date), стрелками не управляются
+function caretOf(target: EventTarget | null): Caret | undefined {
+  if (!isTextField(target))
+    return undefined
+
+  const field = target as HTMLInputElement | HTMLTextAreaElement
+
+  if (field.selectionStart === null || field.selectionEnd === null)
+    return undefined
+
+  return {
+    start: field.selectionStart,
+    end: field.selectionEnd,
+    length: field.value?.length ?? 0,
+  }
+}
+
 export function readKey(event: KeyboardEvent): KeyAction | undefined {
   const direction = DIRECTIONS[event.keyCode]
   const inTextField = isTextField(event.target)
 
   if (direction) {
-    // Влево и вправо в поле ввода двигают курсор, а не фокус
-    if (inTextField && (direction === 'left' || direction === 'right'))
-      return undefined
+    // Влево и вправо в поле ввода двигают курсор, а не фокус. На краю текста
+    // (каретка в начале/конце, без выделения) стрелка уходит к соседу — так с
+    // поля поиска попадают на кнопку микрофона.
+    if (inTextField && (direction === 'left' || direction === 'right')) {
+      const caret = caretOf(event.target)
+
+      if (!caret)
+        return undefined
+
+      const atEdge = direction === 'right'
+        ? caret.start === caret.end && caret.end === caret.length
+        : caret.start === caret.end && caret.start === 0
+
+      if (!atEdge)
+        return undefined
+    }
 
     return { type: 'move', direction }
   }
