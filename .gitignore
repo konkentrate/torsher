@@ -33,3 +33,6 @@ apps/server/openapi.json
 
 # Go tool telemetry written when HOME points inside the repo
 engine/.config/
+
+# Local engine build artifacts
+.tmp/
