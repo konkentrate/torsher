@@ -108,7 +108,7 @@ describe('файлы журнала', () => {
     )
 
     expect(output).toMatch(
-      /^Torsher \d+\.\d+\.\d+\nPlatform: \S+ \S+\nNode: v\d+/,
+      /^Torsher \d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\nPlatform: \S+ \S+\nNode: v\d+/,
     )
     expect(output).toContain('Engine: ready\nLog level: info\n')
     expect(output).toContain(

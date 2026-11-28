@@ -263,7 +263,7 @@ describe('скачивание', () => {
       /^attachment; filename="torsher-\d{4}-\d{2}-\d{2}\.log"$/,
     )
     expect(res.headers['cache-control']).toBe('no-store')
-    expect(res.body).toMatch(/^Torsher \d+\.\d+\.\d+\n/)
+    expect(res.body).toMatch(/^Torsher \d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\n/)
     expect(res.body).toContain('Engine: ')
     expect(res.body).toContain('Log level: info')
     expect(res.body).toMatch(/Z ERROR engine {2}Engine crashed\n/)
