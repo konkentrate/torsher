@@ -41,7 +41,13 @@ func (a *api) newStreamReader(ctx context.Context, t *torrent, file torrentFile,
 	if resume {
 		t.pausedBySeed = false
 	}
+	// Watching is an explicit request and preempts the active-download queue.
+	queued := t.queued
+	t.queued = false
 	a.mu.Unlock()
+	if queued {
+		a.applyPolicy(t)
+	}
 	if resume {
 		a.resumeHandle(t)
 	}

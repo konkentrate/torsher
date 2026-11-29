@@ -550,7 +550,7 @@ func (a *api) queued(t *torrent) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	limit := a.limits.ActiveDownloads
-	if limit <= 0 || t.saved.paused() {
+	if limit <= 0 || t.saved.paused() || t.readers > 0 {
 		return false
 	}
 	if len(t.saved.Selected) == 0 && !t.saved.Private {
