@@ -152,7 +152,10 @@ type torrent struct {
 	pausedBySeed bool
 	// Whether this handle is currently paused by us (resume() on an active
 	// torrent aborts in-flight tracker announces).
-	pausedApplied    bool
+	pausedApplied bool
+	// Paused by the active-download queue, not by the user. Kept separate so
+	// queue accounting does not count waiting torrents as running.
+	queued           bool
 	trackersStripped bool
 	speed            speedSample
 	seededTick       time.Time
@@ -464,13 +467,16 @@ func (a *api) newTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir strin
 
 func (a *api) applyPolicy(t *torrent) {
 	if t.saved.paused() {
+		a.setQueued(t, false)
 		a.pauseHandle(t)
 		return
 	}
 	if a.queued(t) {
-		a.sess.SetFiles(t.id, nil, nil, nil)
+		a.setQueued(t, true)
+		a.pauseHandle(t)
 		return
 	}
+	a.setQueued(t, false)
 	selected, first, low := effectiveSelection(t.saved)
 	if t.saved.Private && len(selected) == 0 {
 		for index, file := range t.files {
@@ -481,6 +487,33 @@ func (a *api) applyPolicy(t *torrent) {
 	}
 	a.sess.SetFiles(t.id, selected, first, low)
 	a.resumeHandle(t)
+}
+
+func (a *api) setQueued(t *torrent, queued bool) {
+	a.mu.Lock()
+	t.queued = queued
+	a.mu.Unlock()
+}
+
+// reschedule promotes waiting torrents when an active download finishes or is
+// paused, and pauses running downloads that exceed a lowered limit. Queue
+// order is QueuedAt (first selected), with insertion order as the tie-break.
+func (a *api) reschedule() {
+	a.mu.Lock()
+	torrents := append([]*torrent(nil), a.torrents...)
+	a.mu.Unlock()
+	for _, t := range torrents {
+		if a.savedOf(t).paused() {
+			continue
+		}
+		waiting := a.queued(t)
+		a.mu.Lock()
+		wasQueued := t.queued
+		a.mu.Unlock()
+		if waiting != wasQueued {
+			a.applyPolicy(t)
+		}
+	}
 }
 
 // resume/pause only when the state changes: calling resume() on an active
@@ -514,27 +547,37 @@ func effectiveSelection(saved savedTorrent) (selected, first, low []int) {
 }
 
 func (a *api) queued(t *torrent) bool {
-	if a.limits.ActiveDownloads <= 0 || t.saved.paused() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	limit := a.limits.ActiveDownloads
+	if limit <= 0 || t.saved.paused() {
 		return false
 	}
 	if len(t.saved.Selected) == 0 && !t.saved.Private {
 		return false
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
 	active := 0
+	beforeTarget := false
 	for _, other := range a.torrents {
 		if other == t {
-			return active >= a.limits.ActiveDownloads
-		}
-		if other.saved.paused() || (len(other.saved.Selected) == 0 && !other.saved.Private) {
+			beforeTarget = true
 			continue
 		}
-		if !a.status(other).IsFinished {
-			active++
+		if other.saved.paused() || other.queued ||
+			(len(other.saved.Selected) == 0 && !other.saved.Private) {
+			continue
+		}
+		// Only torrents ahead of this one occupy active slots. A queued torrent
+		// stays unfinished in libtorrent, so counting it here would deadlock the
+		// queue once all slots were full.
+		if other.saved.QueuedAt < t.saved.QueuedAt ||
+			(other.saved.QueuedAt == t.saved.QueuedAt && !beforeTarget) {
+			if !a.status(other).IsFinished {
+				active++
+			}
 		}
 	}
-	return false
+	return active >= limit
 }
 
 func (a *api) selectFiles(w http.ResponseWriter, r *http.Request) {
@@ -980,6 +1023,7 @@ func (a *api) tick() {
 	a.stripPrivateTrackers()
 	a.drainAlerts()
 	a.enforceSeeding()
+	a.reschedule()
 }
 
 // persistAnnounceState keeps tracker acceptance durable so a restart does
