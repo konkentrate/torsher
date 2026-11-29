@@ -3,6 +3,7 @@
 package rasterbar
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"testing"
@@ -43,6 +44,23 @@ func TestQueuePausesAndPromotes(t *testing.T) {
 	if st, _ := engine.api.sess.Status(second.id); !st.IsPaused {
 		t.Fatal("queued torrent is not paused")
 	}
+
+	// Watching preempts the queue even while another download holds the slot.
+	ctx, cancel := context.WithCancel(context.Background())
+	reader, err := engine.api.newStreamReader(ctx, second, second.files[0], 0)
+	if err != nil {
+		cancel()
+		t.Fatal(err)
+	}
+	engine.wait(t, "watched torrent promoted", func() bool {
+		st, ok := engine.api.sess.Status(second.id)
+		return ok && !st.IsPaused && st.TotalWanted > 0 && !engine.state(t, twoHash).Queued
+	})
+	_ = reader.Close()
+	cancel()
+	engine.wait(t, "watched torrent queued again", func() bool {
+		return engine.state(t, twoHash).Queued
+	})
 
 	resp, err := http.Post(engine.server.URL+"/torrents/"+oneHash+"/pause", "application/octet-stream", nil)
 	if err != nil {
