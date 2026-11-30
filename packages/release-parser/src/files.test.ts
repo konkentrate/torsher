@@ -39,6 +39,12 @@ describe('matchFiles', () => {
     ])
   })
 
+  it('серия, склеенная с названием дефисом', () => {
+    expect(episodes(['Show/Show.S01E01-Pilot.mkv'])).toEqual([
+      { season: 1, episode: 1, episodeTo: undefined, absolute: undefined },
+    ])
+  })
+
   it('несколько серий в одном файле', () => {
     expect(episodes(['Show.S01E01E02.mkv'])[0]).toMatchObject({
       season: 1,

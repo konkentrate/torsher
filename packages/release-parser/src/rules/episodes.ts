@@ -55,6 +55,9 @@ const SCENE_SEASON = /^s(\d{1,2})(?:-s?(\d{1,2}))?$/
 // Хвост `of30` без пробела тоже встречается: S01E01-20of30
 const SCENE_EPISODE
   = /^s(\d{1,2})e(\d{1,4})((?:-?e\d{1,4}|-\d{1,4}|-s\d{1,2}e\d{1,4})*)(?:of(\d{1,4}))?$/
+// Anime files often join the episode and title: S01E01-Pilot. Unlike a range
+// suffix, this starts with a word, so it is not part of SCENE_EPISODE.
+const SCENE_EPISODE_TITLE = /^s(\d{1,2})e(\d{1,4})-[a-z]/
 // 1x05, 13x01-19, 05x01-05x05
 const CROSS = /^(\d{1,2})x(\d{1,3})(?:-(?:\d{1,2}x)?(\d{1,3}))?$/
 const BARE_EPISODE = /^ep?(\d{1,4})(?:-e?p?(\d{1,4}))?$/
@@ -117,6 +120,16 @@ function sceneTokens(ctx: ParseContext, out: Collector) {
       continue
 
     const episode = SCENE_EPISODE.exec(token.norm)
+    if (!episode) {
+      const prefixed = SCENE_EPISODE_TITLE.exec(token.norm)
+      if (prefixed) {
+        const season = Number(prefixed[1])
+        const from = Number(prefixed[2])
+        out.addSeasons(season, season, [token], 1)
+        out.setEpisodes(from, from, 'episode', [token], 0.9)
+        continue
+      }
+    }
     if (episode) {
       const season = Number(episode[1])
       const numbers = [
