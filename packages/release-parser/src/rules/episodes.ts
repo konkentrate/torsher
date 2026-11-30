@@ -57,7 +57,7 @@ const SCENE_EPISODE
   = /^s(\d{1,2})e(\d{1,4})((?:-?e\d{1,4}|-\d{1,4}|-s\d{1,2}e\d{1,4})*)(?:of(\d{1,4}))?$/
 // Anime files often join the episode and title: S01E01-Pilot. Unlike a range
 // suffix, this starts with a word, so it is not part of SCENE_EPISODE.
-const SCENE_EPISODE_TITLE = /^s(\d{1,2})e(\d{1,4})-[a-z]/
+const SCENE_EPISODE_TITLE = /^s(\d{1,2})e(\d{1,4})-[^\s]/
 // 1x05, 13x01-19, 05x01-05x05
 const CROSS = /^(\d{1,2})x(\d{1,3})(?:-(?:\d{1,2}x)?(\d{1,3}))?$/
 const BARE_EPISODE = /^ep?(\d{1,4})(?:-e?p?(\d{1,4}))?$/
