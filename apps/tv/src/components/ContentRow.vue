@@ -173,6 +173,8 @@ onMounted(() => {
 onActivated(() => {
   if (native && clip.value)
     clip.value.scrollLeft = offset.value
+
+  measure()
 })
 
 onBeforeUnmount(() => {
