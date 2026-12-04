@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.13.9-kon (2026-12-04)
+
+### Bug Fixes
+
+- **tv:** remeasure carousel rows on reactivation ([8d5c122](https://github.com/torsher-app/torsher/commit/8d5c122568b84417439fc95bd0b99fb53ed07028))
+- **release-parser:** accept numeric titles after a hyphenated episode ([6d7f78c](https://github.com/torsher-app/torsher/commit/6d7f78c5b6b0e2e506aa8f94defab4a160d4fed9))
+- **release-parser:** recognize episode names joined by a hyphen ([a4bd7ac](https://github.com/torsher-app/torsher/commit/a4bd7ace0c8eb0fc3c2eaea61c1b6844f1d8d866))
+- **engine:** let playback preempt the download queue ([6f72536](https://github.com/torsher-app/torsher/commit/6f72536a54309ac52dd202cbab195439f4948aeb))
+- **engine:** promote queued downloads when a slot frees ([2cc960e](https://github.com/torsher-app/torsher/commit/2cc960e78f2ac835cb6be111e2bf9fdccdcf38bc))
+- **playback:** fall back to keyframe HLS segments ([c91b808](https://github.com/torsher-app/torsher/commit/c91b80847702fe29e85aeaa08564f608139e8655))
+- **playback:** verify HLS first frame after hardware download ([2f5cba5](https://github.com/torsher-app/torsher/commit/2f5cba546ce72db45eaee7f3c55d3aa73efabbb9))
+- **playback:** flush HLS segments with hardware decode ([f6049c8](https://github.com/torsher-app/torsher/commit/f6049c8f63e595b810965bf7f8dd71ccfb818378))
+
+### Other
+
+- **engine:** cover playback preemption and queue promotion ([a36b827](https://github.com/torsher-app/torsher/commit/a36b827a74f6c0d0d873fa1de16691918ab0f6e4))
+- **playback:** note the HLS timeline rollback ([f07adbe](https://github.com/torsher-app/torsher/commit/f07adbe86b26a226c6674f3a21e91cd7cef318d7))
+- **release:** v1.13.5-kon ([2019422](https://github.com/torsher-app/torsher/commit/2019422c7771c024afa684e5e0bd4c788760429e))
+- **engine:** wait for the seeder announce before adding the leecher ([a370860](https://github.com/torsher-app/torsher/commit/a370860c58b48645dc185e9409b23b219aa3de59))
+- **engine:** retry direct peer connections ([e0c42a5](https://github.com/torsher-app/torsher/commit/e0c42a5ea08e1bbeb01b5208364a76fc3b50d06a))
+
 ## 1.10.0 (2026-11-27)
 
 ### Features
