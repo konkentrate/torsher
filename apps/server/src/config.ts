@@ -153,6 +153,16 @@ export const config = {
     return process.env.TORSHER_SKIP_PRE_UPDATE_BACKUP === '1'
   },
 
+  // Выравнивание HLS-сегментов по сетке кадров (timeline: fps/trim/copyts,
+  // сегменты считаются по номерам кадров). С ffmpeg 7 из образа оно подвешивает
+  // мультиплексор до первого сегмента, поэтому по умолчанию сегменты режутся по
+  // ключевым кадрам. Флаг включает проверенный на новом ffmpeg путь обратно.
+  get hlsTimelineAlignment() {
+    return ON.includes(
+      process.env.HLS_TIMELINE_ALIGNMENT?.trim().toLowerCase() ?? '',
+    )
+  },
+
   get downloadsPath() {
     return process.env.DOWNLOADS_PATH || join(this.dataDir, 'downloads')
   },

@@ -111,6 +111,7 @@ function frameAtOrAfter(time: number, rate: number) {
   return Math.ceil(time * rate - 1e-7)
 }
 
+/** Segment grids on the frame rate for the timeline-aligned encode (`HLS_TIMELINE_ALIGNMENT`). */
 export function encodeSegmentStarts(
   videoEnd: number,
   videoStart: number,
@@ -945,6 +946,18 @@ export class HlsTranscode {
           )
         : ['-c:v', 'copy']),
     )
+    if (timeline) {
+      args.push(
+        '-enc_time_base:v',
+        'filter',
+        '-fps_mode:v',
+        'passthrough',
+        // Let the held video frame arrive before sending later audio to the muxer.
+        '-max_interleave_delta',
+        '0',
+      )
+    }
+
     if (audioStream !== null) {
       args.push(
         ...(audio === 'copy'

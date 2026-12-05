@@ -198,6 +198,12 @@ pnpm --filter @torsher/server engine:build
 
 To use a prebuilt binary instead, set `ENGINE_PATH` in `apps/server/.env`. Without `ffmpeg` and `ffprobe` in `PATH` (or their paths in `FFMPEG_PATH` and `FFPROBE_PATH`), the player plays files directly.
 
+HLS transcoding cuts segments on keyframes by default: frame-grid alignment
+(`fps`/`trim`/`copyts` and frame-numbered segments) stalls the segment muxer of
+the ffmpeg 7 in the image before the first segment. With a newer ffmpeg you can
+turn it on with `HLS_TIMELINE_ALIGNMENT=1` after checking playback end to end;
+the server's own tests cover that path.
+
 ### Optional libtorrent-rasterbar engine
 
 Settings → Torrent → **Torrent engine** switches between the default built-in engine

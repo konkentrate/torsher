@@ -61,6 +61,7 @@ import {
 } from './decide.ts'
 import { describePlan, planEncode } from './encode.ts'
 import {
+  encodeSegmentStarts,
   hasDenseCues,
   HlsTranscode,
   segmentStarts,
@@ -901,14 +902,23 @@ async function prepare(
       = decision.video === 'encode' && caps
         ? planEncode(media.video, caps, burned?.index ?? null, software)
         : null
-    // Timeline alignment (fps/trim, -copyts, -segment_frames) is disabled:
-    // with the Debian ffmpeg in the image it stalls the segment muxer before the
+    // Timeline alignment (fps/trim, -copyts, -segment_frames) is opt-in: with
+    // the Debian ffmpeg in the image it stalls the segment muxer before the
     // first segment (audio-only 0.ts, empty list) even when the same command
-    // works on the host. Use the proven keyframe/segment_times path until the
-    // pipeline is fixed and has an end-to-end test.
-    const starts = encode
-      ? segmentStarts(videoEnd, null)
-      : segmentStarts(videoEnd, cues)
+    // works on the host. Unless HLS_TIMELINE_ALIGNMENT is on, segments follow
+    // the proven keyframe/segment_times path.
+    const timeline
+      = config.hlsTimelineAlignment && encode && videoStart !== undefined
+        ? {
+            videoStart: videoStart - sourceOrigin,
+            sourceOrigin,
+            mov: media.container === 'mp4',
+          }
+        : undefined
+    const starts
+      = encode && timeline
+        ? encodeSegmentStarts(videoEnd, timeline.videoStart, encode.frameRate)
+        : segmentStarts(videoEnd, encode ? null : cues)
 
     if (!isOpen(session))
       return
@@ -937,10 +947,9 @@ async function prepare(
         firstVideoTime: cues?.[0],
         duration,
         encode,
-        // Our fork disables timeline alignment (see the starts computation above);
-        // upstreams guest-transcode path still needs to wait for ffmpeg to exit.
+        // A guest encode must finish before its slot is released.
         waitForEncoderExit: !!(input.guestCurrent && encode),
-        encodeTimeline: undefined,
+        encodeTimeline: starts.length > 1 ? timeline : undefined,
         session: session.id,
       },
       log,
