@@ -1,3 +1,8 @@
+import {
+  guestDownloadPlacement,
+  holdGuestPlacement,
+} from '../guestRequests/placement.ts'
+import { HardlinkRequiredError, placeFile, replaceFile } from './link.ts'
 import { libraryProbeKey } from './playedSource.ts'
 import { enqueueSubtitlesForNewFile } from '../subtitles/automation.ts'
 import {
@@ -42,6 +47,7 @@ import { and, eq, isNotNull, or } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { mediaFiles, profiles, torrents } from '../../db/schema.ts'
 import { isEngineReady } from '../engine/index.ts'
+import { enqueueLibraryChanges } from '../libraryNotify/queue.ts'
 import { logFor } from '../logs/index.ts'
 import { findSidecars } from '../media/subtitles.ts'
 import { sameDirectory } from '../storage/folders.ts'
@@ -67,7 +73,6 @@ import {
   torrentLibraryFiles,
 } from './files.ts'
 import { extensionOf, otherPath, sidecarPath, videoPath } from './layout.ts'
-import { placeFile, replaceFile } from './link.ts'
 import { queueProbe } from './probe.ts'
 
 /** Видеофайл раздачи, который ляжет в раскладку, и его серия */
@@ -340,8 +345,12 @@ function registerVideo(
       .get()
     if (inserted)
       insertedNew?.(inserted.id)
-    if (inserted || !adopt)
+    if (inserted) {
+      enqueueLibraryChanges(tx, [{ ...inserted, kind: 'change' }])
       return inserted
+    }
+    if (!adopt)
+      return undefined
 
     const existing = tx
       .select()
@@ -367,7 +376,7 @@ function registerVideo(
       return undefined
     }
 
-    return tx
+    const adopted = tx
       .update(mediaFiles)
       .set({
         torrentId: values.torrentId,
@@ -377,6 +386,9 @@ function registerVideo(
       .where(eq(mediaFiles.id, existing.id))
       .returning()
       .get()
+    if (adopted)
+      enqueueLibraryChanges(tx, [{ ...adopted, kind: 'change' }])
+    return adopted
   })
 }
 
@@ -385,6 +397,7 @@ async function placeVideo(
   torrent: Torrent,
   title: LayoutTitle,
   planned: PlannedVideo,
+  guestRunIds: string[],
 ) {
   const source = await sourcePathOf(torrent, planned.fileIndex)
 
@@ -446,9 +459,15 @@ async function placeVideo(
       return
     }
 
-    linkMode = target.adopt ? 'hardlink' : await placeFile(source, absolute)
+    linkMode = target.adopt
+      ? 'hardlink'
+      : await placeFile(source, absolute, !guestRunIds.length)
   }
   catch (err) {
+    if (err instanceof HardlinkRequiredError) {
+      for (const id of guestRunIds) holdGuestPlacement(id)
+      return
+    }
     notPlaced(err)
     return
   }
@@ -604,33 +623,62 @@ async function replaceVersions(torrent: Torrent, state: EngineTorrentState) {
       freezeLibraryProgress(row.id)
       const linkMode = await replaceFile(source, absolute)
 
-      if (relPath !== row.relPath)
-        await unlink(libraryPath(folder, row.relPath)).catch(() => {})
+      let oldRemoved = false
+      if (relPath !== row.relPath) {
+        oldRemoved = await unlink(libraryPath(folder, row.relPath)).then(
+          () => true,
+          (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT')
+              return true
+            logFor('storage').warn(
+              { mediaFileId: row.id, code: err.code },
+              'Previous library file could not be removed',
+            )
+            return false
+          },
+        )
+      }
 
       const placed = await stat(absolute)
 
-      getDb()
-        .update(mediaFiles)
-        .set({
-          relPath,
-          torrentId: torrent.id,
-          fileIndex,
-          stale: false,
-          replacementTorrentId: null,
-          replacementFileIndex: null,
-          ...(previous && {
-            replaced: [...(row.replaced ?? []), previous],
-          }),
-          size: placed.size,
-          mtime: placed.mtime,
-          inode: placed.ino,
-          probeKey: null,
-          linkMode,
-          state: 'present',
-          missingSince: null,
-        })
-        .where(eq(mediaFiles.id, row.id))
-        .run()
+      getDb().transaction((tx) => {
+        const updated = tx
+          .update(mediaFiles)
+          .set({
+            relPath,
+            torrentId: torrent.id,
+            fileIndex,
+            stale: false,
+            replacementTorrentId: null,
+            replacementFileIndex: null,
+            ...(previous && {
+              replaced: [...(row.replaced ?? []), previous],
+            }),
+            size: placed.size,
+            mtime: placed.mtime,
+            inode: placed.ino,
+            probeKey: null,
+            linkMode,
+            state: 'present',
+            missingSince: null,
+          })
+          .where(eq(mediaFiles.id, row.id))
+          .run()
+        if (updated.changes === 1) {
+          const paths = [
+            { folderId: folder.id, relPath, kind: 'change' as const },
+          ]
+          enqueueLibraryChanges(
+            tx,
+            oldRemoved
+              ? [
+                  ...paths,
+                  { folderId: folder.id, relPath: row.relPath, kind: 'remove' },
+                ]
+              : paths,
+          )
+        }
+      })
 
       try {
         removeManagedSubtitlesForReplacement(
@@ -670,7 +718,11 @@ async function replaceVersions(torrent: Torrent, state: EngineTorrentState) {
 }
 
 /** Субтитры и дорожки серии — рядом с её файлом, когда скачаны целиком */
-async function placeSidecars(torrent: Torrent, state: EngineTorrentState) {
+async function placeSidecars(
+  torrent: Torrent,
+  state: EngineTorrentState,
+  allowCopy = true,
+) {
   const folders = new Map(
     managedFolders().map(folder => [folder.id, folder]),
   )
@@ -727,7 +779,7 @@ async function placeSidecars(torrent: Torrent, state: EngineTorrentState) {
         if (!source)
           continue
 
-        const linkMode = await placeFile(source, absolute)
+        const linkMode = await placeFile(source, absolute, allowCopy)
         await recordPlaced({
           torrent,
           source,
@@ -879,16 +931,42 @@ async function linkTorrentImpl(
   state: EngineTorrentState,
   language: string | null,
 ) {
-  if (!torrent.titleId)
-    return linkOther(folder, torrent, state)
+  const placements = guestDownloadPlacement(torrent.id)
+  if (!torrent.titleId) {
+    for (const run of placements) holdGuestPlacement(run.id)
+    return placements.length > 0 || linkOther(folder, torrent, state)
+  }
 
   const kind = torrent.titleId.startsWith('tmdb:movie:') ? 'movie' : 'series'
   const placed = heldFileIndexes(torrent.id)
   let planned = planVideos(torrent, kind)
+  const allowed = placements.filter((run) => {
+    if (
+      run.folderId === folder.id
+      && run.folderPath === folder.path
+      && run.titleId === torrent.titleId
+      && run.infoHash === torrent.infoHash
+      && run.state !== 'manual'
+    ) {
+      return true
+    }
+    holdGuestPlacement(run.id)
+    return false
+  })
+  const completedGuestSource
+    = placements.length > 0
+      && placements.every(run => run.state === 'finished')
+  const canPlace = (fileIndex: number) =>
+    !placements.length
+    || allowed.some(run => run.files.includes(fileIndex))
+    || (completedGuestSource
+      && !placements.some(run => run.files.includes(fileIndex))
+      && !!torrent.selectedFiles?.includes(fileIndex))
   const ready = (items: PlannedVideo[]) =>
     items.filter(
       item =>
         !placed.has(item.fileIndex)
+        && canPlace(item.fileIndex)
         && (groupForTorrent(torrent.id)?.manualProtection
           || !hasSuppressed(
             torrent.titleId!,
@@ -929,12 +1007,22 @@ async function linkTorrentImpl(
 
     const title = layoutTitleOf(identity, language)
 
-    for (const item of ready(planned))
-      await placeVideo(folder, torrent, title, item)
+    for (const item of ready(planned)) {
+      await placeVideo(
+        folder,
+        torrent,
+        title,
+        item,
+        allowed
+          .filter(run => run.files.includes(item.fileIndex))
+          .map(run => run.id),
+      )
+    }
   }
 
-  await replaceVersions(torrent, state)
-  await placeSidecars(torrent, state)
+  if (!placements.length)
+    await replaceVersions(torrent, state)
+  await placeSidecars(torrent, state, !placements.length)
   await recordSourceInventory(torrent, state)
   recordSeeding(torrent, state)
   await releaseCopies(torrent, planned)

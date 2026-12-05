@@ -3,7 +3,11 @@ import type { HTTPMethods } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../app.ts'
-import { ACCESS_TOKEN_COOKIE, DEVICE_TOKEN_COOKIE } from '../config.ts'
+import {
+  ACCESS_TOKEN_COOKIE,
+  DEVICE_TOKEN_COOKIE,
+  GUEST_TOKEN_COOKIE,
+} from '../config.ts'
 import { getDb, migrateDb } from '../db/index.ts'
 import { users } from '../db/schema.ts'
 import { setEngineDown } from '../services/engine/index.ts'
@@ -26,9 +30,85 @@ const PUBLIC = new Set([
   'POST /api/auth/logout',
   'POST /api/devices/pairing',
   'GET /api/devices/pairing/:secret',
+  'POST /api/guests/invitations/accept',
+  'POST /api/guests/reset/accept',
+  'POST /api/guests/signin',
+  'POST /api/guests/signout',
+  'POST /api/guests/pairing',
+  'POST /api/guests/pairing/claim',
+])
+
+const GUEST_ONLY = new Set([
+  'GET /api/guest-requests',
+  'POST /api/guest-requests',
+  'DELETE /api/guest-requests/:id',
+  'GET /api/guests/me',
+  'GET /api/guests/me/devices',
+  'DELETE /api/guests/me/devices/:deviceId',
+  'POST /api/guests/pairing/confirm',
+])
+
+const WATCH_TOGETHER_VIEWER = [
+  'POST /api/watch-together/rooms',
+  'POST /api/watch-together/join',
+  'POST /api/watch-together/join/status',
+  'POST /api/watch-together/admission',
+  'POST /api/watch-together/invitation',
+  'POST /api/watch-together/status',
+  'POST /api/watch-together/clock',
+  'POST /api/watch-together/command',
+  'POST /api/watch-together/report',
+  'POST /api/watch-together/leave',
+  'POST /api/watch-together/kick',
+  'GET /api/watch-together/:roomEpoch/:memberId/events',
+]
+
+const GUEST_VIEWER = new Set([
+  ...WATCH_TOGETHER_VIEWER,
+  'GET /api/catalog/search',
+  'GET /api/catalog/titles/:id',
+  'GET /api/catalog/titles/:id/seasons/:number',
+  'GET /api/catalog/titles/:id/extras',
+  'GET /api/catalog/people/:id',
+  'GET /api/catalog/discover',
+  'GET /api/catalog/genres',
+  'GET /api/catalog/trending',
+  'GET /api/catalog/backdrops',
+  'GET /api/hls/:id/main.m3u8',
+  'GET /api/hls/:id/:segment',
+  'GET /api/home',
+  'GET /api/home/continue',
+  'GET /api/library/files/:id/stream',
+  'GET /api/library/files/:id/thumb',
+  'GET /api/library/home',
+  'GET /api/library/home/videos',
+  'GET /api/mine',
+  'GET /api/mine/items',
+  'GET /api/mine/v1/bootstrap',
+  'GET /api/mine/v1/section-counts',
+  'GET /api/mine/v1/title/:titleId',
+  'PATCH /api/mine/v1/title/:titleId',
+  'PUT /api/mine/v1/title/:titleId/seen',
+  'GET /api/mine/v1/watched',
+  'POST /api/playback',
+  'GET /api/playback/:id',
+  'DELETE /api/playback/:id',
+  'PUT /api/playback/:id/preferences',
+  'POST /api/playback/:id/error',
+  'GET /api/playback/:id/subtitles/:trackId',
+  'PUT /api/playback/:id/subtitles/:trackId/offset',
+  'PUT /api/profiles/current/player',
+  'GET /api/titles/:id/progress',
+  'GET /api/titles/:id/up-next',
+  'GET /api/titles/:id/library',
+  'PUT /api/titles/:id/watched',
+  'GET /api/titles/:id/mine',
+  'PATCH /api/titles/:id/mine',
+  'PUT /api/watch-state',
 ])
 
 const VIEWER = new Set([
+  ...WATCH_TOGETHER_VIEWER,
   'POST /api/speedtest/internet',
   'GET /api/speedtest/internet/:id',
   'POST /api/speedtest/internet/:id/heartbeat',
@@ -97,6 +177,11 @@ const VIEWER = new Set([
   'GET /api/mine/v1/watched',
   'GET /api/mine/v1/recommendations',
   'GET /api/mine/v1/recommendation-exclusions',
+  'GET /api/mine/shared-watchlist/profiles',
+  'GET /api/mine/shared-watchlist/:partnerId',
+  'GET /api/mine/shared-watchlist/:partnerId/access',
+  'PUT /api/mine/shared-watchlist/:partnerId/permission',
+  'DELETE /api/mine/shared-watchlist/:partnerId/permission',
   'PUT /api/collections/:id/titles/:titleId',
   'DELETE /api/collections/:id/titles/:titleId',
   'POST /api/playback',
@@ -105,6 +190,7 @@ const VIEWER = new Set([
   'PUT /api/playback/:id/preferences',
   'DELETE /api/playback/:id',
   'POST /api/playback/:id/error',
+  'POST /api/playback/:id/observation',
   'GET /api/playback/:id/subtitles/:trackId',
   'POST /api/playback/:id/subtitles/search',
   'POST /api/playback/:id/subtitles/apply',
@@ -152,6 +238,7 @@ let device: Record<string, string>
 let deviceId: string
 let owner: Record<string, string>
 let ownerId: string
+let guest: Record<string, string>
 
 function keyOf(route: { method: string, url: string }) {
   return `${route.method} ${route.url}`
@@ -207,6 +294,28 @@ beforeAll(async () => {
 
   device = { [DEVICE_TOKEN_COOKIE]: cookie!.value }
   deviceId = (await app.inject({ url: '/api/devices', cookies: owner })).json().items[0].id
+
+  const invitation = await app.inject({
+    method: 'POST',
+    url: '/api/guests/invitations',
+    cookies: owner,
+    payload: { libraryIds: [], ageLimit: null, canRequest: false },
+  })
+  const signedIn = await app.inject({
+    method: 'POST',
+    url: '/api/guests/invitations/accept',
+    payload: {
+      token: invitation.json().token,
+      username: 'Guest',
+      password: 'fixture-password',
+    },
+  })
+  expect(signedIn.statusCode).toBe(200)
+  guest = {
+    [GUEST_TOKEN_COOKIE]: signedIn.cookies.find(
+      cookie => cookie.name === GUEST_TOKEN_COOKIE,
+    )!.value,
+  }
 })
 
 function streamUrl(key: string, token: string) {
@@ -222,7 +331,7 @@ describe('доступ к маршрутам API', () => {
   it('списки ссылаются только на существующие маршруты', () => {
     const known = new Set(routes.map(keyOf))
 
-    for (const key of [...PUBLIC, ...VIEWER])
+    for (const key of [...PUBLIC, ...VIEWER, ...GUEST_ONLY, ...GUEST_VIEWER])
       expect(known.has(key), key).toBe(true)
   })
 
@@ -250,14 +359,29 @@ describe('доступ к маршрутам API', () => {
     }
   })
 
-  it('сессия владельца проходит везде', async () => {
+  it('владелец проходит везде, кроме маршрутов своей сессии гостя', async () => {
     for (const route of routes) {
-      if (PUBLIC.has(keyOf(route)))
+      const key = keyOf(route)
+      if (PUBLIC.has(key))
         continue
 
-      expect((await inject(route, owner)).statusCode, keyOf(route)).not.toBe(
-        401,
-      )
+      const status = (await inject(route, owner)).statusCode
+      if (GUEST_ONLY.has(key))
+        expect(status, key).toBe(401)
+      else expect(status, key).not.toBe(401)
+    }
+  })
+
+  it('гостевой аккаунт открывает только явно разрешённые маршруты', async () => {
+    for (const route of routes) {
+      const key = keyOf(route)
+      if (PUBLIC.has(key))
+        continue
+
+      const status = (await inject(route, guest)).statusCode
+      if (GUEST_ONLY.has(key) || GUEST_VIEWER.has(key))
+        expect(status, key).not.toBe(401)
+      else expect(status, key).toBe(401)
     }
   })
 })

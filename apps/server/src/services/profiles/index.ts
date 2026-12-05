@@ -4,18 +4,33 @@ import { cancelJellyfinProfileImports } from '../transfer/jellyfinImport.ts'
 import { assertMaintenancePolicyChange } from '../libraryMaintenance/admission.ts'
 import type { PlayerSettings, Profile } from '../../db/schema.ts'
 import { movePersonalSpace } from '../transfer/personalSpace.ts'
-import { and, asc, desc, eq, inArray, lt, notExists, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  lt,
+  notExists,
+  or,
+  placeholder,
+  sql,
+} from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
+import { prepareForDb } from '../../db/prepare.ts'
 import {
   followProfiles,
   follows,
+  guestAccounts,
   profiles,
   profileTitles,
+  sharedWatchlistPermissions,
   titleProgress,
   users,
   watchStates,
 } from '../../db/schema.ts'
 import { hashPassword, verifyPassword } from '../../utils/password.ts'
+import { cancelPendingSharedWatchlistGrants } from '../mine/sharedWatchlistPending.ts'
 
 export { checkPinAttempt, PinLockedError, resetPinAttempts } from './pin.ts'
 
@@ -40,16 +55,46 @@ export class LastProfileError extends Error {
 
 const DEFAULT_COLOR: ProfileColor = 'violet'
 
+function isHouseholdProfile(db = getDb()) {
+  return notExists(
+    db
+      .select({ id: guestAccounts.id })
+      .from(guestAccounts)
+      .where(eq(guestAccounts.profileId, profiles.id)),
+  )
+}
+
 export function listProfiles() {
   return getDb()
     .select()
     .from(profiles)
+    .where(isHouseholdProfile())
     .orderBy(asc(profiles.position), asc(profiles.createdAt))
     .all()
 }
 
+const profileById = prepareForDb(db =>
+  db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.id, placeholder('id')))
+    .prepare(),
+)
+
+const householdProfileById = prepareForDb(db =>
+  db
+    .select()
+    .from(profiles)
+    .where(and(eq(profiles.id, placeholder('id')), isHouseholdProfile(db)))
+    .prepare(),
+)
+
 export function getProfile(id: string) {
-  return getDb().select().from(profiles).where(eq(profiles.id, id)).get()
+  return profileById().get({ id })
+}
+
+export function getHouseholdProfile(id: string) {
+  return householdProfileById().get({ id })
 }
 
 /**
@@ -77,6 +122,7 @@ export function ensureDefaultProfile(name: string) {
     const existing = tx
       .select()
       .from(profiles)
+      .where(isHouseholdProfile())
       .orderBy(asc(profiles.position), asc(profiles.createdAt))
       .get()
 
@@ -97,6 +143,7 @@ export function createProfile(input: ProfileInput & { pinHash?: string }) {
   const last = getDb()
     .select({ position: profiles.position })
     .from(profiles)
+    .where(isHouseholdProfile())
     .orderBy(desc(profiles.position))
     .get()
 
@@ -140,7 +187,7 @@ export function updateProfile(id: string, input: Partial<ProfileInput>) {
   return getDb()
     .update(profiles)
     .set(input)
-    .where(eq(profiles.id, id))
+    .where(and(eq(profiles.id, id), isHouseholdProfile()))
     .returning()
     .get()
 }
@@ -148,12 +195,32 @@ export function updateProfile(id: string, input: Partial<ProfileInput>) {
 export async function setPin(id: string, pin: string | null) {
   const pinHash = pin === null ? null : await hashPassword(pin)
 
-  return getDb()
-    .update(profiles)
-    .set({ pinHash })
-    .where(eq(profiles.id, id))
-    .returning()
-    .get()
+  const updated = getDb().transaction((tx) => {
+    const row = tx
+      .update(profiles)
+      .set({ pinHash })
+      .where(and(eq(profiles.id, id), isHouseholdProfile()))
+      .returning()
+      .get()
+
+    if (row) {
+      tx.delete(sharedWatchlistPermissions)
+        .where(
+          or(
+            eq(sharedWatchlistPermissions.sourceProfileId, id),
+            eq(sharedWatchlistPermissions.recipientProfileId, id),
+          ),
+        )
+        .run()
+    }
+
+    return row
+  })
+
+  if (updated)
+    cancelPendingSharedWatchlistGrants({ profileId: id })
+
+  return updated
 }
 
 export function verifyPin(profile: Profile, pin: string | undefined) {
@@ -169,6 +236,9 @@ export function verifyPin(profile: Profile, pin: string | undefined) {
  * удаляются вместе с профилем (каскад).
  */
 export function deleteProfile(id: string, moveTo?: string) {
+  if (!getHouseholdProfile(id) || (moveTo && !getHouseholdProfile(moveTo)))
+    return
+
   assertMaintenancePolicyChange({ global: true })
   const simklConnection = simklConnectionOf(id)
 
@@ -176,6 +246,7 @@ export function deleteProfile(id: string, moveTo?: string) {
     const count = tx
       .select({ count: sql<number>`count(*)` })
       .from(profiles)
+      .where(isHouseholdProfile())
       .get()
 
     if ((count?.count ?? 0) <= 1)
@@ -265,6 +336,7 @@ export function deleteProfile(id: string, moveTo?: string) {
     }
 
     tx.delete(profiles).where(eq(profiles.id, id)).run()
+    cancelPendingSharedWatchlistGrants({ profileId: id })
 
     // Профиль был последним подписчиком — слежение останавливается, как при отписке
     if (subscribed.length) {

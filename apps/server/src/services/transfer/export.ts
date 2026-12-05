@@ -1,3 +1,4 @@
+import { getHouseholdProfile } from '../profiles/index.ts'
 import type {
   Library,
   LibraryFolder,
@@ -33,6 +34,7 @@ import {
 } from '../../db/schema.ts'
 import { logFor } from '../logs/index.ts'
 import { providerOf } from '../notifications/channels/index.ts'
+import { isPlaybackWebhook } from '../notifications/channels/playbackConfig.ts'
 import { decryptSecret, SecretError } from '../secrets/index.ts'
 import { getSetting } from '../settings/index.ts'
 import { diaryTimeZone } from './diaryTimeZone.ts'
@@ -217,7 +219,10 @@ function exportCollections(
     showOnHome: row.showOnHome,
     hiddenFrom: hidden
       .filter(item => item.collectionId === row.id)
-      .map(item => keys.get(item.profileId)!),
+      .flatMap((item) => {
+        const key = keys.get(item.profileId)
+        return key ? [key] : []
+      }),
     titles: titles
       .filter(item => item.collectionId === row.id)
       .map(item => ({
@@ -334,7 +339,10 @@ function exportLibraries(
         .from(libraryHiddenProfiles)
         .where(eq(libraryHiddenProfiles.libraryId, library.id))
         .all()
-        .map(item => keys.get(item.profileId)!),
+        .flatMap((item) => {
+          const key = keys.get(item.profileId)
+          return key ? [key] : []
+        }),
       folders: folders.map(folder => ({
         path: folder.path,
         hint: folder.hint,
@@ -412,6 +420,7 @@ function exportSettings(secret: SecretWriter): ExportSettings {
       .from(notificationChannels)
       .orderBy(asc(notificationChannels.createdAt))
       .all()
+      .filter(row => !isPlaybackWebhook(row))
       .map((row) => {
         const secretFields = providerOf(row.kind)?.secretFields ?? []
         const channelConfig: Record<string, unknown> = {}
@@ -453,7 +462,12 @@ export function buildExport(
   now = new Date(),
 ): WrittenExportDocument {
   const db = getDb()
-  const all = db.select().from(profiles).orderBy(asc(profiles.position)).all()
+  const all = db
+    .select()
+    .from(profiles)
+    .orderBy(asc(profiles.position))
+    .all()
+    .filter(profile => getHouseholdProfile(profile.id))
   const chosen
     = options.scope === 'profile'
       ? all.filter(row => row.id === options.profileId)
@@ -474,7 +488,9 @@ export function buildExport(
   const personal = exportPersonalRows(ids, keys)
   const document: WrittenExportDocument = {
     format: EXPORT_FORMAT,
-    version: personal.diary.some(row => row.origin === 'simkl') ? EXPORT_VERSION : 2,
+    version: personal.diary.some(row => row.origin === 'simkl')
+      ? EXPORT_VERSION
+      : 2,
     exportedAt: now.toISOString(),
     torsher: { version: config.version, commit: config.commit ?? null },
     scope: options.scope,

@@ -1,3 +1,4 @@
+import { getHouseholdProfile } from '../profiles/index.ts'
 import type { ExportDocument, ExportSettings } from './document.ts'
 import type { ConflictPolicy } from './merge.ts'
 import type { PasswordKey } from './passwords.ts'
@@ -31,6 +32,7 @@ import { assertMaintenancePolicyChange } from '../libraryMaintenance/admission.t
 import { logFor } from '../logs/index.ts'
 import { routesChanged } from '../net/index.ts'
 import { providerOf } from '../notifications/channels/index.ts'
+import { isPlaybackWebhook } from '../notifications/channels/playbackConfig.ts'
 import { DocumentError } from './document.ts'
 import { encryptSecret } from '../secrets/index.ts'
 import { saveTmdbKey, tmdbKeySource } from '../tmdb/credentials.ts'
@@ -114,6 +116,7 @@ function suggestTargets(document: ExportDocument) {
       .select({ id: profiles.id, name: profiles.name })
       .from(profiles)
       .all()
+      .filter(row => getHouseholdProfile(row.id))
       .map(row => [nameKeyOf(row.name), row.id]),
   )
 
@@ -160,9 +163,11 @@ function settingsPreview(settings: ExportSettings | undefined) {
       .select({
         kind: notificationChannels.kind,
         name: notificationChannels.name,
+        config: notificationChannels.config,
       })
       .from(notificationChannels)
       .all()
+      .filter(row => !isPlaybackWebhook(row))
       .map(row => `${row.kind} ${nameKeyOf(row.name)}`),
   )
   const count = <T>(items: T[] | undefined, known: (item: T) => boolean) => {
@@ -180,8 +185,10 @@ function settingsPreview(settings: ExportSettings | undefined) {
       settings.indexers?.filter(row => !row.manager),
       row => indexerUrls.has(row.url),
     ),
-    channels: count(settings.channels, row =>
-      channels.has(`${row.kind} ${nameKeyOf(row.name)}`)),
+    channels: count(
+      settings.channels?.filter(row => !isPlaybackWebhook(row)),
+      row => channels.has(`${row.kind} ${nameKeyOf(row.name)}`),
+    ),
     tmdbKey: !!settings.tmdbKey && tmdbKeySource() !== 'custom',
   }
 }
@@ -505,14 +512,19 @@ function importChannels(settings: ExportSettings, secrets: SecretReader) {
       .select({
         kind: notificationChannels.kind,
         name: notificationChannels.name,
+        config: notificationChannels.config,
       })
       .from(notificationChannels)
       .all()
+      .filter(row => !isPlaybackWebhook(row))
       .map(row => `${row.kind} ${nameKeyOf(row.name)}`),
   )
   let added = 0
 
   for (const channel of settings.channels ?? []) {
+    if (isPlaybackWebhook(channel))
+      continue
+
     const provider = providerOf(channel.kind)
     const kind = notificationChannelKinds.find(item => item === channel.kind)
 
@@ -805,6 +817,7 @@ export async function applyServerImport(
         .select({ id: profiles.id })
         .from(profiles)
         .all()
+        .filter(row => getHouseholdProfile(row.id))
         .map(row => row.id),
     )
     let position

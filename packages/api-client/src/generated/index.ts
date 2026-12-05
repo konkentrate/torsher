@@ -6205,6 +6205,763 @@ export interface ScheduleResponseInput {
   recent: ScheduleItemInput[];
 }
 
+export interface GuestRequestInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  id: string;
+  titleId: string;
+  title: string;
+  season: number | null;
+  episodes: number[];
+  availableEpisodes: number[];
+  state: "pending" | "approved" | "declined" | "cancelled" | "fulfilled";
+  available: boolean;
+  /**
+   * @format date-time
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  createdAt: string;
+  account?: string;
+  hasExistingDownload?: boolean;
+  problem?: "space" | "review" | "manual";
+}
+
+export interface PlayerSettingsInput {
+  autoNext: boolean;
+  subtitleSize: "s" | "m" | "l";
+  subtitleBackground: "none" | "shadow" | "box";
+  subtitlePosition?: "default" | "higher";
+  subtitleColor?: "default" | "dimmed";
+}
+
+export interface UpdatePlayerSettingsInput {
+  autoNext?: boolean;
+  subtitleSize?: "s" | "m" | "l";
+  subtitleBackground?: "none" | "shadow" | "box";
+  subtitlePosition?: "default" | "higher";
+  subtitleColor?: "default" | "dimmed";
+}
+
+export interface ProfileInput {
+  id: string;
+  name: string;
+  color:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language: "ru_RU" | "en_US" | null;
+  hasPin: boolean;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  posterRatings: ("tmdb" | "imdb")[];
+  player: PlayerSettingsInput;
+}
+
+export interface ProfileListInput {
+  items: ProfileInput[];
+  currentId: string;
+  selected: boolean;
+}
+
+export interface CreateProfileInput {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name: string;
+  color:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language?: "ru_RU" | "en_US" | null;
+  ageLimit?: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 10 */
+  posterRatings?: ("tmdb" | "imdb")[];
+  /** @pattern ^\d{4}$ */
+  pin?: string;
+}
+
+export interface UpdateProfileInput {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name?: string;
+  color?:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language?: "ru_RU" | "en_US" | null;
+  ageLimit?: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 10 */
+  posterRatings?: ("tmdb" | "imdb")[];
+}
+
+export interface SetProfilePinInput {
+  /** @pattern ^\d{4}$ */
+  pin: string;
+}
+
+export interface SelectProfileInput {
+  /** @pattern ^\d{4}$ */
+  pin?: string;
+}
+
+export interface ProfileMoveConflictInput {
+  kind: "personalMoveConflict";
+  reason: "originTitle" | "originEpisode" | "cycleIdentity";
+}
+
+export interface PinErrorResponseInput {
+  message: string;
+  kind: "wrong_pin" | "locked";
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  attemptsLeft: number | null;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  retryAfter: number | null;
+}
+
+export interface GuestPolicyInput {
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestAccountInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  profileId: string;
+  active: boolean;
+  createdAt: string;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestInvitationInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  status: "pending" | "accepted" | "expired" | "revoked";
+  expiresAt: string;
+  createdAt: string;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestListInput {
+  accounts: GuestAccountInput[];
+  invitations: GuestInvitationInput[];
+}
+
+export interface GuestResetLinkInput {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  expiresAt: string;
+}
+
+export interface GuestInvitationLinkInput {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  expiresAt: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+}
+
+export interface GuestInvitationAcceptInput {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  /**
+   * @minLength 2
+   * @maxLength 64
+   * @pattern ^\P{Cc}+$
+   */
+  username: string;
+  /**
+   * @minLength 8
+   * @maxLength 1024
+   */
+  password: string;
+}
+
+export interface GuestResetAcceptInput {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  /**
+   * @minLength 8
+   * @maxLength 1024
+   */
+  password: string;
+}
+
+export interface GuestCredentialsInput {
+  /** @maxLength 256 */
+  username: string;
+  /** @maxLength 1024 */
+  password: string;
+}
+
+export interface GuestMeInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  profileId: string;
+  profile: ProfileInput;
+  canRequest: boolean;
+  kind: "browser" | "tv" | "jellyfin";
+}
+
+export interface GuestDeviceInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  kind: "browser" | "tv" | "jellyfin";
+  createdAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
+export interface GuestDevicesInput {
+  devices: GuestDeviceInput[];
+}
+
+export interface GuestPairingStartInput {
+  code: string;
+  /** @pattern ^[\w-]{43}$ */
+  secret: string;
+  expiresAt: string;
+}
+
+export interface GuestPairingConfirmInput {
+  /**
+   * @minLength 1
+   * @maxLength 32
+   */
+  code: string;
+}
+
+export interface GuestPairingSecretInput {
+  /** @pattern ^[\w-]{43}$ */
+  secret: string;
+}
+
+export interface GuestPairingClaimInput {
+  status: "pending" | "paired";
+}
+
+export interface TitleCollectionRefInput {
+  id: string;
+  name: string;
+  contains: boolean;
+}
+
+export interface TitleMineInput {
+  watchlist: boolean;
+  favorite: boolean;
+  /**
+   * @min 1
+   * @max 10
+   */
+  rating: number | null;
+  status: "watching" | "waiting" | "watched" | "dropped" | null;
+  collections: TitleCollectionRefInput[];
+}
+
+export interface UpdateTitleMineInput {
+  watchlist?: boolean;
+  favorite?: boolean;
+  /**
+   * @min 1
+   * @max 10
+   */
+  rating?: number | null;
+  dropped?: boolean;
+}
+
+export interface MineSectionInput {
+  id:
+    | "continue"
+    | "watchlist"
+    | "favorites"
+    | "ratings"
+    | "collection"
+    | "watched"
+    | "dropped";
+  collectionId?: string;
+  name?: string;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  count: number;
+}
+
+export interface MineResponseInput {
+  sections: MineSectionInput[];
+}
+
+export interface MineItemsInput {
+  items: CardInput[];
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  total: number;
+}
+
+export interface HistoryEntryInput {
+  title: CardInput;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  season: number | null;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  episode: number | null;
+  position: number;
+  duration: number | null;
+  watched: boolean;
+  watchedAt: string;
+}
+
+export interface ProfileHistoryInput {
+  items: HistoryEntryInput[];
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  total: number;
+}
+
+export interface WatchTogetherBindingInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  memberId: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  instanceId: string;
+}
+
+export interface WatchTogetherSourceInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  mediaFileId: string;
+  title: PlaybackTitleInput;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   */
+  durationSec: number;
+}
+
+export interface WatchTogetherSnapshotInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  stateVersion: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  controlVersion: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  preparationGeneration: number;
+  phase: "paused" | "preparing" | "playing" | "closed";
+  /** @min 0 */
+  anchorPositionSec: number;
+  /** @min 0 */
+  anchorServerTimeMs: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   */
+  durationSec: number;
+  members: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    memberId: string;
+    name?: string;
+    role: "host" | "participant";
+    status: "preparing" | "ready" | "buffering" | "catchingUp" | "disconnected";
+  }[];
+}
+
+export interface WatchTogetherStateInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  connectionId: string;
+  source: WatchTogetherSourceInput;
+  snapshot: WatchTogetherSnapshotInput;
+  pending: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    requestId: string;
+    name: string;
+  }[];
+}
+
+export interface WatchTogetherInvitationInput {
+  /** @pattern ^\d{6}$ */
+  code: string;
+  /** @pattern ^[\w-]{22}$ */
+  token: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  expiresInSec: number;
+}
+
+export interface WatchTogetherCreateInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  sessionId: string;
+  /**
+   * @min 0
+   * @max 1000000
+   */
+  positionSec: number;
+}
+
+export interface WatchTogetherCreatedInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  connectionId: string;
+  source: WatchTogetherSourceInput;
+  snapshot: WatchTogetherSnapshotInput;
+  pending: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    requestId: string;
+    name: string;
+  }[];
+  invitation: WatchTogetherInvitationInput;
+}
+
+export type WatchTogetherJoinInput =
+  | {
+      /** @pattern ^\d{6}$ */
+      code: string;
+      /** @pattern ^[0-9a-f]{32}$ */
+      clientId: string;
+    }
+  | {
+      /** @pattern ^[\w-]{22}$ */
+      token: string;
+      /** @pattern ^[0-9a-f]{32}$ */
+      clientId: string;
+    };
+
+export interface WatchTogetherRequestInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+}
+
+export interface WatchTogetherJoinPollInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+  /** @pattern ^[0-9a-f]{32}$ */
+  clientId: string;
+}
+
+export type WatchTogetherJoinStateInput =
+  | {
+      status: "pending";
+    }
+  | {
+      status: "admitted";
+      state: WatchTogetherStateInput;
+    };
+
+export interface WatchTogetherActionInput {
+  binding: WatchTogetherBindingInput;
+}
+
+export interface WatchTogetherAdmissionInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+  admit: boolean;
+}
+
+export interface WatchTogetherPresenceInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  pulseId?: string;
+}
+
+export interface WatchTogetherClockInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /** @min 0 */
+  t1: number;
+  /** @min 0 */
+  t2: number;
+}
+
+export type WatchTogetherCommandInput =
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "play";
+    }
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "pause";
+    }
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "seek";
+      /**
+       * @min 0
+       * @max 1000000
+       */
+      positionSec: number;
+    };
+
+export type WatchTogetherCommandResultInput =
+  | {
+      kind: "accepted";
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+    }
+  | {
+      kind: "conflict";
+      snapshot: WatchTogetherSnapshotInput;
+    };
+
+export type WatchTogetherReportInput =
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "buffering";
+    }
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "catchingUp";
+    }
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "ready";
+      /**
+       * @min 0
+       * @max 1000000
+       */
+      actualPositionSec: number;
+      hasUsableBuffer: boolean;
+      canPlay: boolean;
+      /**
+       * @min 0
+       * @max 60000
+       */
+      rttMs: number;
+    };
+
+export interface WatchTogetherReportResultInput {
+  accepted: boolean;
+}
+
+export interface WatchTogetherKickInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  targetMemberId: string;
+}
+
 export interface SubtitleProviderStatusInput {
   kind: "ready" | "auth" | "unavailable" | "quota";
   /**
@@ -6798,6 +7555,7 @@ export interface CreatePlaybackInput {
    */
   voiceStudio?: string;
   viewing?: ViewingStartInput;
+  room?: WatchTogetherBindingInput;
   /**
    * @minLength 1
    * @maxLength 100
@@ -6864,6 +7622,16 @@ export interface MediaInfoInput {
 
 export interface PlaybackInput {
   sessionId: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  observationGeneration?: string;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  roomMediaGeneration?: number;
   viewing?: ViewingAttemptInput;
   skipSegments?: {
     id: string;
@@ -6904,6 +7672,45 @@ export interface PlaybackInput {
       toneMapping: "gpu" | "software" | null;
     } | null;
   } | null;
+}
+
+export interface PlaybackObservationInputInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  generation: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  playerId: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  sequence: number;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  previousSessionId?: string;
+  state: "playing" | "paused" | "stopped" | "completed";
+  reason?: "user_exit" | "replaced" | "error";
+}
+
+export interface PlaybackObservationResponseInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  sessionId?: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  renewGeneration?: string;
 }
 
 export interface PlaybackErrorInput {
@@ -7008,93 +7815,6 @@ export interface WatchStateInput {
   updatedAt: string;
   accepted?: boolean;
   rejection?: "stale" | "viewingConflict";
-}
-
-export interface TitleCollectionRefInput {
-  id: string;
-  name: string;
-  contains: boolean;
-}
-
-export interface TitleMineInput {
-  watchlist: boolean;
-  favorite: boolean;
-  /**
-   * @min 1
-   * @max 10
-   */
-  rating: number | null;
-  status: "watching" | "waiting" | "watched" | "dropped" | null;
-  collections: TitleCollectionRefInput[];
-}
-
-export interface UpdateTitleMineInput {
-  watchlist?: boolean;
-  favorite?: boolean;
-  /**
-   * @min 1
-   * @max 10
-   */
-  rating?: number | null;
-  dropped?: boolean;
-}
-
-export interface MineSectionInput {
-  id:
-    | "continue"
-    | "watchlist"
-    | "favorites"
-    | "ratings"
-    | "collection"
-    | "watched"
-    | "dropped";
-  collectionId?: string;
-  name?: string;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  count: number;
-}
-
-export interface MineResponseInput {
-  sections: MineSectionInput[];
-}
-
-export interface MineItemsInput {
-  items: CardInput[];
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  total: number;
-}
-
-export interface HistoryEntryInput {
-  title: CardInput;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  season: number | null;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  episode: number | null;
-  position: number;
-  duration: number | null;
-  watched: boolean;
-  watchedAt: string;
-}
-
-export interface ProfileHistoryInput {
-  items: HistoryEntryInput[];
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  total: number;
 }
 
 export interface MinePersonalErrorInput {
@@ -7947,6 +8667,199 @@ export interface GroupPreviewInput {
   }[];
 }
 
+export interface LibraryNotifyBindingInput {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  folderId: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  localRoot: string;
+  branch: "movies" | "shows";
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  libraryId: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  location: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  remoteRoot: string;
+}
+
+export interface LibraryNotifyServerInput {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  id: string;
+  name: string;
+  version: string;
+}
+
+export interface LibraryNotifyConnectionInput {
+  provider: "plex" | "jellyfin";
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  enabled: boolean;
+  hasToken: boolean;
+  server: LibraryNotifyServerInput;
+  /** @maxItems 32 */
+  lanAddresses: string[];
+  bindings: LibraryNotifyBindingInput[];
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  pendingCount: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  skippedCount: number;
+  acceptedAt: string | null;
+  retryAt: string | null;
+  errorKind:
+    | "invalid"
+    | "auth"
+    | "unavailable"
+    | "needs_confirmation"
+    | "address_changed"
+    | "blocked"
+    | "unsupported"
+    | "mapping"
+    | "stale"
+    | "expired"
+    | "overflow"
+    | null;
+}
+
+export interface LibraryNotifyViewInput {
+  roots: {
+    /**
+     * @minLength 1
+     * @maxLength 256
+     */
+    id: string;
+    /**
+     * @minLength 1
+     * @maxLength 4096
+     */
+    path: string;
+  }[];
+  connections: LibraryNotifyConnectionInput[];
+}
+
+export interface PreviewLibraryNotifyAddressInput {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+}
+
+export interface LibraryNotifyAddressInput {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  /** @maxItems 32 */
+  addresses: string[];
+  private: boolean;
+}
+
+export interface CheckLibraryNotifyInput {
+  provider: "plex" | "jellyfin";
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  /**
+   * @minLength 1
+   * @maxLength 512
+   */
+  token?: string;
+  /** @maxItems 32 */
+  lanAddresses?: string[];
+}
+
+export interface LibraryNotifyCheckInput {
+  server: LibraryNotifyServerInput;
+  libraries: {
+    /**
+     * @minLength 1
+     * @maxLength 256
+     */
+    id: string;
+    name: string;
+    branches: ("movies" | "shows")[];
+    locations: string[];
+  }[];
+  /** @maxItems 32 */
+  lanAddresses: string[];
+}
+
+export type LibraryNotifyUpdateInput =
+  | {
+      /**
+       * @minLength 1
+       * @maxLength 2000
+       */
+      url: string;
+      /**
+       * @minLength 1
+       * @maxLength 512
+       */
+      token?: string;
+      /** @maxItems 32 */
+      lanAddresses?: string[];
+      enabled: true;
+      /**
+       * @minLength 1
+       * @maxLength 256
+       */
+      expectedServerId: string;
+      /**
+       * @maxItems 64
+       * @minItems 1
+       */
+      bindings: LibraryNotifyBindingInput[];
+    }
+  | {
+      enabled: false;
+    };
+
+export interface LibraryNotifyErrorInput {
+  kind:
+    | "invalid"
+    | "auth"
+    | "unavailable"
+    | "needs_confirmation"
+    | "address_changed"
+    | "blocked"
+    | "unsupported"
+    | "mapping"
+    | "stale"
+    | "expired"
+    | "overflow";
+  /** @maxItems 32 */
+  lanAddresses?: string[];
+}
+
 export interface LogEntryInput {
   id: number;
   seq: number;
@@ -8129,6 +9042,53 @@ export interface MineRecommendationExclusionsInput {
    */
   total: number;
   items: CardInput[];
+}
+
+export interface SharedWatchlistGrantInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  expectedProfileId: string;
+  /** @pattern ^\d{4}$ */
+  pin: string;
+}
+
+export interface SharedWatchlistProfilesInput {
+  profiles: {
+    id: string;
+    name: string;
+    hasPin: boolean;
+  }[];
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  count?: number;
+  policyVersion?: string;
+}
+
+export interface SharedWatchlistAccessInput {
+  allowed: boolean;
+  policyVersion?: string;
+}
+
+export interface SharedWatchlistInput {
+  allowed: boolean;
+  policyVersion?: string;
+  canGrant: boolean;
+  canRevoke: boolean;
+  needsPartnerPermission: boolean;
+  items: {
+    id: string;
+    title: string;
+    /**
+     * @min -9007199254740991
+     * @max 9007199254740991
+     */
+    year?: number;
+    poster?: string;
+  }[];
 }
 
 export interface NetRouteErrorResponseInput {
@@ -8558,6 +9518,7 @@ export interface NotificationItemInput {
     | "download_completed"
     | "maintenance_completed"
     | "device_paired"
+    | "guest_request_created"
     | "channel_failing"
     | "follow_downloaded"
     | "follow_ready"
@@ -8631,6 +9592,28 @@ export type MarkNotificationsReadBodyInput =
       all: true;
     };
 
+export interface PlaybackWebhookAddressBodyInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  id?: string;
+  /**
+   * @minLength 1
+   * @maxLength 2048
+   */
+  url?: string;
+}
+
+export interface PlaybackWebhookPreviewInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  confirmation: string;
+  addresses: string[];
+}
+
 export type NotificationChannelConfigInput = Record<
   string,
   string | number | boolean | null
@@ -8648,6 +9631,18 @@ export interface NotificationChannelBodyInput {
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfigInput;
+  playback?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    deviceId: string;
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    confirmation?: string;
+  };
   /** @maxItems 5 */
   events: ("problems" | "updates" | "downloads" | "devices" | "follow")[];
   includeWarnings: boolean;
@@ -8677,6 +9672,14 @@ export interface NotificationChannelInput {
 export interface NotificationChannelListInput {
   kinds: ("telegram" | "webhook" | "ntfy" | "gotify" | "apprise" | "email")[];
   items: NotificationChannelInput[];
+  playbackDevices?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    id: string;
+    name: string;
+  }[];
 }
 
 export interface NotificationChannelEnabledBodyInput {
@@ -8700,6 +9703,18 @@ export interface NotificationChannelTestBodyInput {
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfigInput;
+  playback?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    deviceId: string;
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    confirmation?: string;
+  };
   /** @maxItems 5 */
   events: ("problems" | "updates" | "downloads" | "devices" | "follow")[];
   includeWarnings: boolean;
@@ -8715,7 +9730,8 @@ export interface NotificationChannelTestResultInput {
     | "rate_limited"
     | "unavailable"
     | "invalid_response"
-    | "invalid_config";
+    | "invalid_config"
+    | "address_changed";
   status?: number;
 }
 
@@ -8733,7 +9749,8 @@ export interface TelegramChatsInput {
     | "rate_limited"
     | "unavailable"
     | "invalid_response"
-    | "invalid_config";
+    | "invalid_config"
+    | "address_changed";
   chats: {
     id: string;
     title: string;
@@ -9170,121 +10187,6 @@ export interface MatchImportRowInput {
 export interface HistoryMatchConflictInput {
   kind: "historyMatchConflict";
   reason: "titleKind" | "sourceIdentity";
-}
-
-export interface PlayerSettingsInput {
-  autoNext: boolean;
-  subtitleSize: "s" | "m" | "l";
-  subtitleBackground: "none" | "shadow" | "box";
-  subtitlePosition?: "default" | "higher";
-  subtitleColor?: "default" | "dimmed";
-}
-
-export interface UpdatePlayerSettingsInput {
-  autoNext?: boolean;
-  subtitleSize?: "s" | "m" | "l";
-  subtitleBackground?: "none" | "shadow" | "box";
-  subtitlePosition?: "default" | "higher";
-  subtitleColor?: "default" | "dimmed";
-}
-
-export interface ProfileInput {
-  id: string;
-  name: string;
-  color:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language: "ru_RU" | "en_US" | null;
-  hasPin: boolean;
-  ageLimit: 6 | 12 | 16 | 18 | null;
-  posterRatings: ("tmdb" | "imdb")[];
-  player: PlayerSettingsInput;
-}
-
-export interface ProfileListInput {
-  items: ProfileInput[];
-  currentId: string;
-  selected: boolean;
-}
-
-export interface CreateProfileInput {
-  /**
-   * @minLength 1
-   * @maxLength 40
-   */
-  name: string;
-  color:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language?: "ru_RU" | "en_US" | null;
-  ageLimit?: 6 | 12 | 16 | 18 | null;
-  /** @maxItems 10 */
-  posterRatings?: ("tmdb" | "imdb")[];
-  /** @pattern ^\d{4}$ */
-  pin?: string;
-}
-
-export interface UpdateProfileInput {
-  /**
-   * @minLength 1
-   * @maxLength 40
-   */
-  name?: string;
-  color?:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language?: "ru_RU" | "en_US" | null;
-  ageLimit?: 6 | 12 | 16 | 18 | null;
-  /** @maxItems 10 */
-  posterRatings?: ("tmdb" | "imdb")[];
-}
-
-export interface SetProfilePinInput {
-  /** @pattern ^\d{4}$ */
-  pin: string;
-}
-
-export interface SelectProfileInput {
-  /** @pattern ^\d{4}$ */
-  pin?: string;
-}
-
-export interface ProfileMoveConflictInput {
-  kind: "personalMoveConflict";
-  reason: "originTitle" | "originEpisode" | "cycleIdentity";
-}
-
-export interface PinErrorResponseInput {
-  message: string;
-  kind: "wrong_pin" | "locked";
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  attemptsLeft: number | null;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  retryAfter: number | null;
 }
 
 export interface JellyfinImportErrorInput {
@@ -17205,6 +18107,763 @@ export interface ScheduleResponse {
   recent: ScheduleItem[];
 }
 
+export interface GuestRequest {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  id: string;
+  titleId: string;
+  title: string;
+  season: number | null;
+  episodes: number[];
+  availableEpisodes: number[];
+  state: "pending" | "approved" | "declined" | "cancelled" | "fulfilled";
+  available: boolean;
+  /**
+   * @format date-time
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  createdAt: string;
+  account?: string;
+  hasExistingDownload?: boolean;
+  problem?: "space" | "review" | "manual";
+}
+
+export interface PlayerSettings {
+  autoNext: boolean;
+  subtitleSize: "s" | "m" | "l";
+  subtitleBackground: "none" | "shadow" | "box";
+  subtitlePosition?: "default" | "higher";
+  subtitleColor?: "default" | "dimmed";
+}
+
+export interface UpdatePlayerSettings {
+  autoNext?: boolean;
+  subtitleSize?: "s" | "m" | "l";
+  subtitleBackground?: "none" | "shadow" | "box";
+  subtitlePosition?: "default" | "higher";
+  subtitleColor?: "default" | "dimmed";
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  color:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language: "ru_RU" | "en_US" | null;
+  hasPin: boolean;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  posterRatings: ("tmdb" | "imdb")[];
+  player: PlayerSettings;
+}
+
+export interface ProfileList {
+  items: Profile[];
+  currentId: string;
+  selected: boolean;
+}
+
+export interface CreateProfile {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name: string;
+  color:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language?: "ru_RU" | "en_US" | null;
+  ageLimit?: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 10 */
+  posterRatings?: ("tmdb" | "imdb")[];
+  /** @pattern ^\d{4}$ */
+  pin?: string;
+}
+
+export interface UpdateProfile {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name?: string;
+  color?:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language?: "ru_RU" | "en_US" | null;
+  ageLimit?: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 10 */
+  posterRatings?: ("tmdb" | "imdb")[];
+}
+
+export interface SetProfilePin {
+  /** @pattern ^\d{4}$ */
+  pin: string;
+}
+
+export interface SelectProfile {
+  /** @pattern ^\d{4}$ */
+  pin?: string;
+}
+
+export interface ProfileMoveConflict {
+  kind: "personalMoveConflict";
+  reason: "originTitle" | "originEpisode" | "cycleIdentity";
+}
+
+export interface PinErrorResponse {
+  message: string;
+  kind: "wrong_pin" | "locked";
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  attemptsLeft: number | null;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  retryAfter: number | null;
+}
+
+export interface GuestPolicy {
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestAccount {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  profileId: string;
+  active: boolean;
+  createdAt: string;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestInvitation {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  status: "pending" | "accepted" | "expired" | "revoked";
+  expiresAt: string;
+  createdAt: string;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestList {
+  accounts: GuestAccount[];
+  invitations: GuestInvitation[];
+}
+
+export interface GuestResetLink {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  expiresAt: string;
+}
+
+export interface GuestInvitationLink {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  expiresAt: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+}
+
+export interface GuestInvitationAccept {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  /**
+   * @minLength 2
+   * @maxLength 64
+   * @pattern ^\P{Cc}+$
+   */
+  username: string;
+  /**
+   * @minLength 8
+   * @maxLength 1024
+   */
+  password: string;
+}
+
+export interface GuestResetAccept {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  /**
+   * @minLength 8
+   * @maxLength 1024
+   */
+  password: string;
+}
+
+export interface GuestCredentials {
+  /** @maxLength 256 */
+  username: string;
+  /** @maxLength 1024 */
+  password: string;
+}
+
+export interface GuestMe {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  profileId: string;
+  profile: Profile;
+  canRequest: boolean;
+  kind: "browser" | "tv" | "jellyfin";
+}
+
+export interface GuestDevice {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  kind: "browser" | "tv" | "jellyfin";
+  createdAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
+export interface GuestDevices {
+  devices: GuestDevice[];
+}
+
+export interface GuestPairingStart {
+  code: string;
+  /** @pattern ^[\w-]{43}$ */
+  secret: string;
+  expiresAt: string;
+}
+
+export interface GuestPairingConfirm {
+  /**
+   * @minLength 1
+   * @maxLength 32
+   */
+  code: string;
+}
+
+export interface GuestPairingSecret {
+  /** @pattern ^[\w-]{43}$ */
+  secret: string;
+}
+
+export interface GuestPairingClaim {
+  status: "pending" | "paired";
+}
+
+export interface TitleCollectionRef {
+  id: string;
+  name: string;
+  contains: boolean;
+}
+
+export interface TitleMine {
+  watchlist: boolean;
+  favorite: boolean;
+  /**
+   * @min 1
+   * @max 10
+   */
+  rating: number | null;
+  status: "watching" | "waiting" | "watched" | "dropped" | null;
+  collections: TitleCollectionRef[];
+}
+
+export interface UpdateTitleMine {
+  watchlist?: boolean;
+  favorite?: boolean;
+  /**
+   * @min 1
+   * @max 10
+   */
+  rating?: number | null;
+  dropped?: boolean;
+}
+
+export interface MineSection {
+  id:
+    | "continue"
+    | "watchlist"
+    | "favorites"
+    | "ratings"
+    | "collection"
+    | "watched"
+    | "dropped";
+  collectionId?: string;
+  name?: string;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  count: number;
+}
+
+export interface MineResponse {
+  sections: MineSection[];
+}
+
+export interface MineItems {
+  items: Card[];
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  total: number;
+}
+
+export interface HistoryEntry {
+  title: Card;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  season: number | null;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  episode: number | null;
+  position: number;
+  duration: number | null;
+  watched: boolean;
+  watchedAt: string;
+}
+
+export interface ProfileHistory {
+  items: HistoryEntry[];
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  total: number;
+}
+
+export interface WatchTogetherBinding {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  memberId: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  instanceId: string;
+}
+
+export interface WatchTogetherSource {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  mediaFileId: string;
+  title: PlaybackTitle;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   */
+  durationSec: number;
+}
+
+export interface WatchTogetherSnapshot {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  stateVersion: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  controlVersion: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  preparationGeneration: number;
+  phase: "paused" | "preparing" | "playing" | "closed";
+  /** @min 0 */
+  anchorPositionSec: number;
+  /** @min 0 */
+  anchorServerTimeMs: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   */
+  durationSec: number;
+  members: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    memberId: string;
+    name?: string;
+    role: "host" | "participant";
+    status: "preparing" | "ready" | "buffering" | "catchingUp" | "disconnected";
+  }[];
+}
+
+export interface WatchTogetherState {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  connectionId: string;
+  source: WatchTogetherSource;
+  snapshot: WatchTogetherSnapshot;
+  pending: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    requestId: string;
+    name: string;
+  }[];
+}
+
+export interface WatchTogetherInvitation {
+  /** @pattern ^\d{6}$ */
+  code: string;
+  /** @pattern ^[\w-]{22}$ */
+  token: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  expiresInSec: number;
+}
+
+export interface WatchTogetherCreate {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  sessionId: string;
+  /**
+   * @min 0
+   * @max 1000000
+   */
+  positionSec: number;
+}
+
+export interface WatchTogetherCreated {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  connectionId: string;
+  source: WatchTogetherSource;
+  snapshot: WatchTogetherSnapshot;
+  pending: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    requestId: string;
+    name: string;
+  }[];
+  invitation: WatchTogetherInvitation;
+}
+
+export type WatchTogetherJoin =
+  | {
+      /** @pattern ^\d{6}$ */
+      code: string;
+      /** @pattern ^[0-9a-f]{32}$ */
+      clientId: string;
+    }
+  | {
+      /** @pattern ^[\w-]{22}$ */
+      token: string;
+      /** @pattern ^[0-9a-f]{32}$ */
+      clientId: string;
+    };
+
+export interface WatchTogetherRequest {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+}
+
+export interface WatchTogetherJoinPoll {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+  /** @pattern ^[0-9a-f]{32}$ */
+  clientId: string;
+}
+
+export type WatchTogetherJoinState =
+  | {
+      status: "pending";
+    }
+  | {
+      status: "admitted";
+      state: WatchTogetherState;
+    };
+
+export interface WatchTogetherAction {
+  binding: WatchTogetherBinding;
+}
+
+export interface WatchTogetherAdmission {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+  admit: boolean;
+}
+
+export interface WatchTogetherPresence {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  pulseId?: string;
+}
+
+export interface WatchTogetherClock {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /** @min 0 */
+  t1: number;
+  /** @min 0 */
+  t2: number;
+}
+
+export type WatchTogetherCommand =
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "play";
+    }
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "pause";
+    }
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "seek";
+      /**
+       * @min 0
+       * @max 1000000
+       */
+      positionSec: number;
+    };
+
+export type WatchTogetherCommandResult =
+  | {
+      kind: "accepted";
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+    }
+  | {
+      kind: "conflict";
+      snapshot: WatchTogetherSnapshot;
+    };
+
+export type WatchTogetherReport =
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "buffering";
+    }
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "catchingUp";
+    }
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "ready";
+      /**
+       * @min 0
+       * @max 1000000
+       */
+      actualPositionSec: number;
+      hasUsableBuffer: boolean;
+      canPlay: boolean;
+      /**
+       * @min 0
+       * @max 60000
+       */
+      rttMs: number;
+    };
+
+export interface WatchTogetherReportResult {
+  accepted: boolean;
+}
+
+export interface WatchTogetherKick {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  targetMemberId: string;
+}
+
 export interface SubtitleProviderStatus {
   kind: "ready" | "auth" | "unavailable" | "quota";
   /**
@@ -17798,6 +19457,7 @@ export interface CreatePlayback {
    */
   voiceStudio?: string;
   viewing?: ViewingStart;
+  room?: WatchTogetherBinding;
   /**
    * @minLength 1
    * @maxLength 100
@@ -17864,6 +19524,16 @@ export interface MediaInfo {
 
 export interface Playback {
   sessionId: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  observationGeneration?: string;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  roomMediaGeneration?: number;
   viewing?: ViewingAttempt;
   skipSegments?: {
     id: string;
@@ -17904,6 +19574,45 @@ export interface Playback {
       toneMapping: "gpu" | "software" | null;
     } | null;
   } | null;
+}
+
+export interface PlaybackObservationInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  generation: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  playerId: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  sequence: number;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  previousSessionId?: string;
+  state: "playing" | "paused" | "stopped" | "completed";
+  reason?: "user_exit" | "replaced" | "error";
+}
+
+export interface PlaybackObservationResponse {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  sessionId?: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  renewGeneration?: string;
 }
 
 export interface PlaybackError {
@@ -18008,93 +19717,6 @@ export interface WatchState {
   updatedAt: string;
   accepted?: boolean;
   rejection?: "stale" | "viewingConflict";
-}
-
-export interface TitleCollectionRef {
-  id: string;
-  name: string;
-  contains: boolean;
-}
-
-export interface TitleMine {
-  watchlist: boolean;
-  favorite: boolean;
-  /**
-   * @min 1
-   * @max 10
-   */
-  rating: number | null;
-  status: "watching" | "waiting" | "watched" | "dropped" | null;
-  collections: TitleCollectionRef[];
-}
-
-export interface UpdateTitleMine {
-  watchlist?: boolean;
-  favorite?: boolean;
-  /**
-   * @min 1
-   * @max 10
-   */
-  rating?: number | null;
-  dropped?: boolean;
-}
-
-export interface MineSection {
-  id:
-    | "continue"
-    | "watchlist"
-    | "favorites"
-    | "ratings"
-    | "collection"
-    | "watched"
-    | "dropped";
-  collectionId?: string;
-  name?: string;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  count: number;
-}
-
-export interface MineResponse {
-  sections: MineSection[];
-}
-
-export interface MineItems {
-  items: Card[];
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  total: number;
-}
-
-export interface HistoryEntry {
-  title: Card;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  season: number | null;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  episode: number | null;
-  position: number;
-  duration: number | null;
-  watched: boolean;
-  watchedAt: string;
-}
-
-export interface ProfileHistory {
-  items: HistoryEntry[];
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  total: number;
 }
 
 export interface MinePersonalError {
@@ -18947,6 +20569,199 @@ export interface GroupPreview {
   }[];
 }
 
+export interface LibraryNotifyBinding {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  folderId: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  localRoot: string;
+  branch: "movies" | "shows";
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  libraryId: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  location: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  remoteRoot: string;
+}
+
+export interface LibraryNotifyServer {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  id: string;
+  name: string;
+  version: string;
+}
+
+export interface LibraryNotifyConnection {
+  provider: "plex" | "jellyfin";
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  enabled: boolean;
+  hasToken: boolean;
+  server: LibraryNotifyServer;
+  /** @maxItems 32 */
+  lanAddresses: string[];
+  bindings: LibraryNotifyBinding[];
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  pendingCount: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  skippedCount: number;
+  acceptedAt: string | null;
+  retryAt: string | null;
+  errorKind:
+    | "invalid"
+    | "auth"
+    | "unavailable"
+    | "needs_confirmation"
+    | "address_changed"
+    | "blocked"
+    | "unsupported"
+    | "mapping"
+    | "stale"
+    | "expired"
+    | "overflow"
+    | null;
+}
+
+export interface LibraryNotifyView {
+  roots: {
+    /**
+     * @minLength 1
+     * @maxLength 256
+     */
+    id: string;
+    /**
+     * @minLength 1
+     * @maxLength 4096
+     */
+    path: string;
+  }[];
+  connections: LibraryNotifyConnection[];
+}
+
+export interface PreviewLibraryNotifyAddress {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+}
+
+export interface LibraryNotifyAddress {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  /** @maxItems 32 */
+  addresses: string[];
+  private: boolean;
+}
+
+export interface CheckLibraryNotify {
+  provider: "plex" | "jellyfin";
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  /**
+   * @minLength 1
+   * @maxLength 512
+   */
+  token?: string;
+  /** @maxItems 32 */
+  lanAddresses?: string[];
+}
+
+export interface LibraryNotifyCheck {
+  server: LibraryNotifyServer;
+  libraries: {
+    /**
+     * @minLength 1
+     * @maxLength 256
+     */
+    id: string;
+    name: string;
+    branches: ("movies" | "shows")[];
+    locations: string[];
+  }[];
+  /** @maxItems 32 */
+  lanAddresses: string[];
+}
+
+export type LibraryNotifyUpdate =
+  | {
+      /**
+       * @minLength 1
+       * @maxLength 2000
+       */
+      url: string;
+      /**
+       * @minLength 1
+       * @maxLength 512
+       */
+      token?: string;
+      /** @maxItems 32 */
+      lanAddresses?: string[];
+      enabled: true;
+      /**
+       * @minLength 1
+       * @maxLength 256
+       */
+      expectedServerId: string;
+      /**
+       * @maxItems 64
+       * @minItems 1
+       */
+      bindings: LibraryNotifyBinding[];
+    }
+  | {
+      enabled: false;
+    };
+
+export interface LibraryNotifyError {
+  kind:
+    | "invalid"
+    | "auth"
+    | "unavailable"
+    | "needs_confirmation"
+    | "address_changed"
+    | "blocked"
+    | "unsupported"
+    | "mapping"
+    | "stale"
+    | "expired"
+    | "overflow";
+  /** @maxItems 32 */
+  lanAddresses?: string[];
+}
+
 export interface LogEntry {
   id: number;
   seq: number;
@@ -19129,6 +20944,53 @@ export interface MineRecommendationExclusions {
    */
   total: number;
   items: Card[];
+}
+
+export interface SharedWatchlistGrant {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  expectedProfileId: string;
+  /** @pattern ^\d{4}$ */
+  pin: string;
+}
+
+export interface SharedWatchlistProfiles {
+  profiles: {
+    id: string;
+    name: string;
+    hasPin: boolean;
+  }[];
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  count?: number;
+  policyVersion?: string;
+}
+
+export interface SharedWatchlistAccess {
+  allowed: boolean;
+  policyVersion?: string;
+}
+
+export interface SharedWatchlist {
+  allowed: boolean;
+  policyVersion?: string;
+  canGrant: boolean;
+  canRevoke: boolean;
+  needsPartnerPermission: boolean;
+  items: {
+    id: string;
+    title: string;
+    /**
+     * @min -9007199254740991
+     * @max 9007199254740991
+     */
+    year?: number;
+    poster?: string;
+  }[];
 }
 
 export interface NetRouteErrorResponse {
@@ -19558,6 +21420,7 @@ export interface NotificationItem {
     | "download_completed"
     | "maintenance_completed"
     | "device_paired"
+    | "guest_request_created"
     | "channel_failing"
     | "follow_downloaded"
     | "follow_ready"
@@ -19631,6 +21494,28 @@ export type MarkNotificationsReadBody =
       all: true;
     };
 
+export interface PlaybackWebhookAddressBody {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  id?: string;
+  /**
+   * @minLength 1
+   * @maxLength 2048
+   */
+  url?: string;
+}
+
+export interface PlaybackWebhookPreview {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  confirmation: string;
+  addresses: string[];
+}
+
 export type NotificationChannelConfig = Record<
   string,
   string | number | boolean | null
@@ -19648,6 +21533,18 @@ export interface NotificationChannelBody {
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfig;
+  playback?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    deviceId: string;
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    confirmation?: string;
+  };
   /** @maxItems 5 */
   events: ("problems" | "updates" | "downloads" | "devices" | "follow")[];
   includeWarnings: boolean;
@@ -19677,6 +21574,14 @@ export interface NotificationChannel {
 export interface NotificationChannelList {
   kinds: ("telegram" | "webhook" | "ntfy" | "gotify" | "apprise" | "email")[];
   items: NotificationChannel[];
+  playbackDevices?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    id: string;
+    name: string;
+  }[];
 }
 
 export interface NotificationChannelEnabledBody {
@@ -19700,6 +21605,18 @@ export interface NotificationChannelTestBody {
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfig;
+  playback?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    deviceId: string;
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    confirmation?: string;
+  };
   /** @maxItems 5 */
   events: ("problems" | "updates" | "downloads" | "devices" | "follow")[];
   includeWarnings: boolean;
@@ -19715,7 +21632,8 @@ export interface NotificationChannelTestResult {
     | "rate_limited"
     | "unavailable"
     | "invalid_response"
-    | "invalid_config";
+    | "invalid_config"
+    | "address_changed";
   status?: number;
 }
 
@@ -19733,7 +21651,8 @@ export interface TelegramChats {
     | "rate_limited"
     | "unavailable"
     | "invalid_response"
-    | "invalid_config";
+    | "invalid_config"
+    | "address_changed";
   chats: {
     id: string;
     title: string;
@@ -20170,121 +22089,6 @@ export interface MatchImportRow {
 export interface HistoryMatchConflict {
   kind: "historyMatchConflict";
   reason: "titleKind" | "sourceIdentity";
-}
-
-export interface PlayerSettings {
-  autoNext: boolean;
-  subtitleSize: "s" | "m" | "l";
-  subtitleBackground: "none" | "shadow" | "box";
-  subtitlePosition?: "default" | "higher";
-  subtitleColor?: "default" | "dimmed";
-}
-
-export interface UpdatePlayerSettings {
-  autoNext?: boolean;
-  subtitleSize?: "s" | "m" | "l";
-  subtitleBackground?: "none" | "shadow" | "box";
-  subtitlePosition?: "default" | "higher";
-  subtitleColor?: "default" | "dimmed";
-}
-
-export interface Profile {
-  id: string;
-  name: string;
-  color:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language: "ru_RU" | "en_US" | null;
-  hasPin: boolean;
-  ageLimit: 6 | 12 | 16 | 18 | null;
-  posterRatings: ("tmdb" | "imdb")[];
-  player: PlayerSettings;
-}
-
-export interface ProfileList {
-  items: Profile[];
-  currentId: string;
-  selected: boolean;
-}
-
-export interface CreateProfile {
-  /**
-   * @minLength 1
-   * @maxLength 40
-   */
-  name: string;
-  color:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language?: "ru_RU" | "en_US" | null;
-  ageLimit?: 6 | 12 | 16 | 18 | null;
-  /** @maxItems 10 */
-  posterRatings?: ("tmdb" | "imdb")[];
-  /** @pattern ^\d{4}$ */
-  pin?: string;
-}
-
-export interface UpdateProfile {
-  /**
-   * @minLength 1
-   * @maxLength 40
-   */
-  name?: string;
-  color?:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language?: "ru_RU" | "en_US" | null;
-  ageLimit?: 6 | 12 | 16 | 18 | null;
-  /** @maxItems 10 */
-  posterRatings?: ("tmdb" | "imdb")[];
-}
-
-export interface SetProfilePin {
-  /** @pattern ^\d{4}$ */
-  pin: string;
-}
-
-export interface SelectProfile {
-  /** @pattern ^\d{4}$ */
-  pin?: string;
-}
-
-export interface ProfileMoveConflict {
-  kind: "personalMoveConflict";
-  reason: "originTitle" | "originEpisode" | "cycleIdentity";
-}
-
-export interface PinErrorResponse {
-  message: string;
-  kind: "wrong_pin" | "locked";
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  attemptsLeft: number | null;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  retryAfter: number | null;
 }
 
 export interface JellyfinImportError {
@@ -22095,6 +23899,28 @@ export interface WrongPasswordResponse {
   field: "currentPassword";
 }
 
+export type PostWatchTogetherCreateError = MessageResponse;
+
+export type PostWatchTogetherJoinError = MessageResponse;
+
+export type PostWatchTogetherJoinStatusError = MessageResponse;
+
+export type PostWatchTogetherAdmissionError = MessageResponse;
+
+export type PostWatchTogetherInvitationError = MessageResponse;
+
+export type PostWatchTogetherStatusError = MessageResponse;
+
+export type PostWatchTogetherClockError = MessageResponse;
+
+export type PostWatchTogetherCommandError = MessageResponse;
+
+export type PostWatchTogetherReportError = MessageResponse;
+
+export type PostWatchTogetherLeaveError = MessageResponse;
+
+export type PostWatchTogetherKickError = MessageResponse;
+
 export type GetOverviewError = MessageResponse;
 
 export type GetUpdateStatusError = MessageResponse;
@@ -22116,10 +23942,14 @@ export type GetNotificationChannelsError = MessageResponse;
 export type CreateNotificationChannelError =
   MessageResponse | NotificationChannelConfigError;
 
+export type PreviewPlaybackWebhookAddressError =
+  MessageResponse | NotificationChannelConfigError;
+
 export type UpdateNotificationChannelError =
   MessageResponse | NotificationChannelConfigError;
 
-export type SetNotificationChannelEnabledError = MessageResponse;
+export type SetNotificationChannelEnabledError =
+  MessageResponse | NotificationChannelConfigError;
 
 export type DeleteNotificationChannelError = MessageResponse;
 
@@ -22129,6 +23959,22 @@ export type TestNotificationChannelDraftError =
   MessageResponse | NotificationChannelConfigError;
 
 export type FindTelegramChatsError = MessageResponse;
+
+export type GetMyGuestRequestsError = MessageResponse;
+
+export type PostGuestRequestError = MessageResponse;
+
+export type DeleteMyGuestRequestError = MessageResponse;
+
+export type GetGuestRequestsError = MessageResponse;
+
+export type DeclineGuestRequestError = MessageResponse;
+
+export type ObserveGuestDownloadError = MessageResponse;
+
+export type PreviewGuestRequestDownloadError = MessageResponse;
+
+export type StartGuestRequestDownloadError = MessageResponse;
 
 export type PostAuthSignupError = MessageResponse;
 
@@ -22143,6 +23989,50 @@ export type PutUsersMePasswordError =
 
 export type PutUsersMeUsernameError =
   MessageResponse | WrongPasswordResponse | TooManyAttemptsResponse;
+
+export type GetGuestsError = MessageResponse | TooManyAttemptsResponse;
+
+export type PostGuestInvitationError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type DeleteGuestInvitationError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type PutGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type DisableGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type ResetGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type GetGuestDevicesError = MessageResponse | TooManyAttemptsResponse;
+
+export type RevokeGuestSessionsError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type DeleteGuestDeviceError = MessageResponse | TooManyAttemptsResponse;
+
+export type AcceptGuestInvitationError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type AcceptGuestResetError = MessageResponse | TooManyAttemptsResponse;
+
+export type SigninGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type GetGuestMeError = MessageResponse | TooManyAttemptsResponse;
+
+export type SignoutGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type GetMyGuestDevicesError = MessageResponse | TooManyAttemptsResponse;
+
+export type DeleteMyGuestDeviceError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type StartGuestPairingError = MessageResponse | TooManyAttemptsResponse;
+
+export type ConfirmGuestPairingError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type ClaimGuestPairingError = MessageResponse | TooManyAttemptsResponse;
 
 export type GetCatalogSearchError = MessageResponse;
 
@@ -22460,6 +24350,17 @@ export type GetMineRecommendationsError =
 export type GetMineRecommendationExclusionsError =
   (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
+export type GetSharedWatchlistProfilesError = MessageResponse;
+
+export type GetSharedWatchlistError = MessageResponse;
+
+export type GetSharedWatchlistAccessError = MessageResponse;
+
+export type PutSharedWatchlistPermissionError =
+  MessageResponse | (PinErrorResponse | MessageResponse) | PinErrorResponse;
+
+export type DeleteSharedWatchlistPermissionError = MessageResponse;
+
 export type GetCollectionsError = MessageResponse;
 
 export type PostCollectionError = MessageResponse | CollectionErrorResponse;
@@ -22592,6 +24493,17 @@ export type PostStorageMoveError =
 
 export type PostStorageMoveCancelError =
   MessageResponse | EngineUnavailableResponse;
+
+export type GetLibraryNotifyError = MessageResponse | LibraryNotifyError;
+
+export type PostLibraryNotifyAddressError =
+  MessageResponse | LibraryNotifyError;
+
+export type PostLibraryNotifyCheckError = MessageResponse | LibraryNotifyError;
+
+export type PutLibraryNotifyError = MessageResponse | LibraryNotifyError;
+
+export type DeleteLibraryNotifyError = MessageResponse | LibraryNotifyError;
 
 export type GetBackupsError = MessageResponse;
 
@@ -22758,6 +24670,8 @@ export type PutPlaybackPreferencesError = MessageResponse;
 export type GetPlaybackError = MessageResponse;
 
 export type DeletePlaybackError = MessageResponse;
+
+export type PostPlaybackObservationError = MessageResponse;
 
 export type PostPlaybackErrorError = MessageResponse;
 
@@ -23200,6 +25114,227 @@ export class Api<
         ...params,
       }),
   };
+  watchTogether = {
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherCreate
+     * @request POST:/api/watch-together/rooms
+     */
+    postWatchTogetherCreate: (
+      data: WatchTogetherCreateInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherCreated, PostWatchTogetherCreateError>({
+        path: `/api/watch-together/rooms`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherJoin
+     * @request POST:/api/watch-together/join
+     */
+    postWatchTogetherJoin: (
+      data: WatchTogetherJoinInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherRequest, PostWatchTogetherJoinError>({
+        path: `/api/watch-together/join`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherJoinStatus
+     * @request POST:/api/watch-together/join/status
+     */
+    postWatchTogetherJoinStatus: (
+      data: WatchTogetherJoinPollInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherJoinState, PostWatchTogetherJoinStatusError>({
+        path: `/api/watch-together/join/status`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherAdmission
+     * @request POST:/api/watch-together/admission
+     */
+    postWatchTogetherAdmission: (
+      data: WatchTogetherAdmissionInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherState, PostWatchTogetherAdmissionError>({
+        path: `/api/watch-together/admission`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherInvitation
+     * @request POST:/api/watch-together/invitation
+     */
+    postWatchTogetherInvitation: (
+      data: WatchTogetherActionInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherInvitation, PostWatchTogetherInvitationError>({
+        path: `/api/watch-together/invitation`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherStatus
+     * @request POST:/api/watch-together/status
+     */
+    postWatchTogetherStatus: (
+      data: WatchTogetherPresenceInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherState, PostWatchTogetherStatusError>({
+        path: `/api/watch-together/status`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherClock
+     * @request POST:/api/watch-together/clock
+     */
+    postWatchTogetherClock: (
+      data: WatchTogetherActionInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherClock, PostWatchTogetherClockError>({
+        path: `/api/watch-together/clock`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherCommand
+     * @request POST:/api/watch-together/command
+     */
+    postWatchTogetherCommand: (
+      data: WatchTogetherCommandInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherCommandResult, PostWatchTogetherCommandError>({
+        path: `/api/watch-together/command`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherReport
+     * @request POST:/api/watch-together/report
+     */
+    postWatchTogetherReport: (
+      data: WatchTogetherReportInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherReportResult, PostWatchTogetherReportError>({
+        path: `/api/watch-together/report`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherLeave
+     * @request POST:/api/watch-together/leave
+     */
+    postWatchTogetherLeave: (
+      data: WatchTogetherActionInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, PostWatchTogetherLeaveError>({
+        path: `/api/watch-together/leave`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherKick
+     * @request POST:/api/watch-together/kick
+     */
+    postWatchTogetherKick: (
+      data: WatchTogetherKickInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, PostWatchTogetherKickError>({
+        path: `/api/watch-together/kick`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
   about = {
     /**
      * No description
@@ -23410,6 +25545,26 @@ export class Api<
      * No description
      *
      * @tags Notifications
+     * @name PreviewPlaybackWebhookAddress
+     * @request POST:/api/notifications/channels/playback/preview
+     */
+    previewPlaybackWebhookAddress: (
+      data: PlaybackWebhookAddressBodyInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<PlaybackWebhookPreview, PreviewPlaybackWebhookAddressError>({
+        path: `/api/notifications/channels/playback/preview`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Notifications
      * @name UpdateNotificationChannel
      * @request PUT:/api/notifications/channels/{id}
      */
@@ -23516,6 +25671,217 @@ export class Api<
     ) =>
       this.request<TelegramChats, FindTelegramChatsError>({
         path: `/api/notifications/telegram/chats`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  guestRequests = {
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name GetMyGuestRequests
+     * @request GET:/api/guest-requests
+     */
+    getMyGuestRequests: (params: RequestParams = {}) =>
+      this.request<
+        {
+          items: GuestRequest[];
+        },
+        GetMyGuestRequestsError
+      >({
+        path: `/api/guest-requests`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name PostGuestRequest
+     * @request POST:/api/guest-requests
+     */
+    postGuestRequest: (
+      data: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        titleId: string;
+        /**
+         * @min 1
+         * @max 9999
+         */
+        season?: number;
+        /**
+         * @default "en-US"
+         * @pattern ^[a-z]{2}-[A-Z]{2}$
+         */
+        language?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestRequest, PostGuestRequestError>({
+        path: `/api/guest-requests`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name DeleteMyGuestRequest
+     * @request DELETE:/api/guest-requests/{id}
+     */
+    deleteMyGuestRequest: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeleteMyGuestRequestError>({
+        path: `/api/guest-requests/${id}`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name GetGuestRequests
+     * @request GET:/api/guest-requests/owner
+     */
+    getGuestRequests: (params: RequestParams = {}) =>
+      this.request<
+        {
+          items: GuestRequest[];
+        },
+        GetGuestRequestsError
+      >({
+        path: `/api/guest-requests/owner`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name DeclineGuestRequest
+     * @request POST:/api/guest-requests/owner/{id}/decline
+     */
+    declineGuestRequest: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeclineGuestRequestError>({
+        path: `/api/guest-requests/owner/${id}/decline`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name ObserveGuestDownload
+     * @request POST:/api/guest-requests/owner/{id}/observe
+     */
+    observeGuestDownload: (id: string, params: RequestParams = {}) =>
+      this.request<GuestRequest, ObserveGuestDownloadError>({
+        path: `/api/guest-requests/owner/${id}/observe`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name PreviewGuestRequestDownload
+     * @request POST:/api/guest-requests/owner/{id}/preview
+     */
+    previewGuestRequestDownload: (
+      id: string,
+      data: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        torrentId: string;
+        /**
+         * @maxItems 500
+         * @minItems 1
+         */
+        files: number[];
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          /**
+           * @min 0
+           * @max 9007199254740991
+           */
+          maxBytes: number;
+          folderId: string;
+          folderPath: string;
+          fullDownload: boolean;
+          targetRevision: string;
+        },
+        PreviewGuestRequestDownloadError
+      >({
+        path: `/api/guest-requests/owner/${id}/preview`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name StartGuestRequestDownload
+     * @request POST:/api/guest-requests/owner/{id}/start
+     */
+    startGuestRequestDownload: (
+      id: string,
+      data: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        torrentId: string;
+        /**
+         * @maxItems 500
+         * @minItems 1
+         */
+        files: number[];
+        /**
+         * @min 0
+         * @max 9007199254740991
+         */
+        maxBytes: number;
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        folderId: string;
+        /** @pattern ^[a-f0-9]{64}$ */
+        targetRevision: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestRequest, StartGuestRequestDownloadError>({
+        path: `/api/guest-requests/owner/${id}/start`,
         method: "POST",
         body: data,
         type: ContentType.Json,
@@ -23653,6 +26019,326 @@ export class Api<
       this.request<MeResponse, PutUsersMeUsernameError>({
         path: `/api/users/me/username`,
         method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  guests = {
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name GetGuests
+     * @request GET:/api/guests
+     */
+    getGuests: (params: RequestParams = {}) =>
+      this.request<GuestList, GetGuestsError>({
+        path: `/api/guests`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name PostGuestInvitation
+     * @request POST:/api/guests/invitations
+     */
+    postGuestInvitation: (data: GuestPolicyInput, params: RequestParams = {}) =>
+      this.request<GuestInvitationLink, PostGuestInvitationError>({
+        path: `/api/guests/invitations`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name DeleteGuestInvitation
+     * @request DELETE:/api/guests/invitations/{id}
+     */
+    deleteGuestInvitation: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeleteGuestInvitationError>({
+        path: `/api/guests/invitations/${id}`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name PutGuest
+     * @request PUT:/api/guests/{id}
+     */
+    putGuest: (
+      id: string,
+      data: GuestPolicyInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestAccount, PutGuestError>({
+        path: `/api/guests/${id}`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name DisableGuest
+     * @request POST:/api/guests/{id}/disable
+     */
+    disableGuest: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DisableGuestError>({
+        path: `/api/guests/${id}/disable`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name ResetGuest
+     * @request POST:/api/guests/{id}/reset
+     */
+    resetGuest: (id: string, params: RequestParams = {}) =>
+      this.request<GuestResetLink, ResetGuestError>({
+        path: `/api/guests/${id}/reset`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name GetGuestDevices
+     * @request GET:/api/guests/{id}/devices
+     */
+    getGuestDevices: (id: string, params: RequestParams = {}) =>
+      this.request<GuestDevices, GetGuestDevicesError>({
+        path: `/api/guests/${id}/devices`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name RevokeGuestSessions
+     * @request DELETE:/api/guests/{id}/devices
+     */
+    revokeGuestSessions: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, RevokeGuestSessionsError>({
+        path: `/api/guests/${id}/devices`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name DeleteGuestDevice
+     * @request DELETE:/api/guests/{id}/devices/{deviceId}
+     */
+    deleteGuestDevice: (
+      id: string,
+      deviceId: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, DeleteGuestDeviceError>({
+        path: `/api/guests/${id}/devices/${deviceId}`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name AcceptGuestInvitation
+     * @request POST:/api/guests/invitations/accept
+     */
+    acceptGuestInvitation: (
+      data: GuestInvitationAcceptInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestMe, AcceptGuestInvitationError>({
+        path: `/api/guests/invitations/accept`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name AcceptGuestReset
+     * @request POST:/api/guests/reset/accept
+     */
+    acceptGuestReset: (
+      data: GuestResetAcceptInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestMe, AcceptGuestResetError>({
+        path: `/api/guests/reset/accept`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name SigninGuest
+     * @request POST:/api/guests/signin
+     */
+    signinGuest: (data: GuestCredentialsInput, params: RequestParams = {}) =>
+      this.request<GuestMe, SigninGuestError>({
+        path: `/api/guests/signin`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name GetGuestMe
+     * @request GET:/api/guests/me
+     */
+    getGuestMe: (params: RequestParams = {}) =>
+      this.request<GuestMe, GetGuestMeError>({
+        path: `/api/guests/me`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name SignoutGuest
+     * @request POST:/api/guests/signout
+     */
+    signoutGuest: (params: RequestParams = {}) =>
+      this.request<MessageResponse, SignoutGuestError>({
+        path: `/api/guests/signout`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name GetMyGuestDevices
+     * @request GET:/api/guests/me/devices
+     */
+    getMyGuestDevices: (params: RequestParams = {}) =>
+      this.request<GuestDevices, GetMyGuestDevicesError>({
+        path: `/api/guests/me/devices`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name DeleteMyGuestDevice
+     * @request DELETE:/api/guests/me/devices/{deviceId}
+     */
+    deleteMyGuestDevice: (deviceId: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeleteMyGuestDeviceError>({
+        path: `/api/guests/me/devices/${deviceId}`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name StartGuestPairing
+     * @request POST:/api/guests/pairing
+     */
+    startGuestPairing: (params: RequestParams = {}) =>
+      this.request<GuestPairingStart, StartGuestPairingError>({
+        path: `/api/guests/pairing`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name ConfirmGuestPairing
+     * @request POST:/api/guests/pairing/confirm
+     */
+    confirmGuestPairing: (
+      data: GuestPairingConfirmInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, ConfirmGuestPairingError>({
+        path: `/api/guests/pairing/confirm`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name ClaimGuestPairing
+     * @request POST:/api/guests/pairing/claim
+     */
+    claimGuestPairing: (
+      data: GuestPairingSecretInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestPairingClaim, ClaimGuestPairingError>({
+        path: `/api/guests/pairing/claim`,
+        method: "POST",
         body: data,
         type: ContentType.Json,
         format: "json",
@@ -26024,6 +28710,135 @@ export class Api<
         format: "json",
         ...params,
       }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name GetSharedWatchlistProfiles
+     * @request GET:/api/mine/shared-watchlist/profiles
+     */
+    getSharedWatchlistProfiles: (
+      query: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        expectedProfileId: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<SharedWatchlistProfiles, GetSharedWatchlistProfilesError>({
+        path: `/api/mine/shared-watchlist/profiles`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name GetSharedWatchlist
+     * @request GET:/api/mine/shared-watchlist/{partnerId}
+     */
+    getSharedWatchlist: (
+      partnerId: string,
+      query: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        expectedProfileId: string;
+        /**
+         * @default "en-US"
+         * @pattern ^[a-z]{2}-[A-Z]{2}$
+         */
+        language?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<SharedWatchlist, GetSharedWatchlistError>({
+        path: `/api/mine/shared-watchlist/${partnerId}`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name GetSharedWatchlistAccess
+     * @request GET:/api/mine/shared-watchlist/{partnerId}/access
+     */
+    getSharedWatchlistAccess: (
+      partnerId: string,
+      query: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        expectedProfileId: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<SharedWatchlistAccess, GetSharedWatchlistAccessError>({
+        path: `/api/mine/shared-watchlist/${partnerId}/access`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name PutSharedWatchlistPermission
+     * @request PUT:/api/mine/shared-watchlist/{partnerId}/permission
+     */
+    putSharedWatchlistPermission: (
+      partnerId: string,
+      data: SharedWatchlistGrantInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<null, PutSharedWatchlistPermissionError>({
+        path: `/api/mine/shared-watchlist/${partnerId}/permission`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name DeleteSharedWatchlistPermission
+     * @request DELETE:/api/mine/shared-watchlist/{partnerId}/permission
+     */
+    deleteSharedWatchlistPermission: (
+      partnerId: string,
+      query: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        expectedProfileId: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<null, DeleteSharedWatchlistPermissionError>({
+        path: `/api/mine/shared-watchlist/${partnerId}/permission`,
+        method: "DELETE",
+        query: query,
+        format: "json",
+        ...params,
+      }),
   };
   collections = {
     /**
@@ -27257,6 +30072,99 @@ export class Api<
         path: `/api/storage/move/cancel`,
         method: "POST",
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name GetLibraryNotify
+     * @request GET:/api/storage/media-servers
+     */
+    getLibraryNotify: (params: RequestParams = {}) =>
+      this.request<LibraryNotifyView, GetLibraryNotifyError>({
+        path: `/api/storage/media-servers`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name PostLibraryNotifyAddress
+     * @request POST:/api/storage/media-servers/address
+     */
+    postLibraryNotifyAddress: (
+      data: PreviewLibraryNotifyAddressInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<LibraryNotifyAddress, PostLibraryNotifyAddressError>({
+        path: `/api/storage/media-servers/address`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name PostLibraryNotifyCheck
+     * @request POST:/api/storage/media-servers/check
+     */
+    postLibraryNotifyCheck: (
+      data: CheckLibraryNotifyInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<LibraryNotifyCheck, PostLibraryNotifyCheckError>({
+        path: `/api/storage/media-servers/check`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name PutLibraryNotify
+     * @request PUT:/api/storage/media-servers/{provider}
+     */
+    putLibraryNotify: (
+      provider: "plex" | "jellyfin",
+      data: LibraryNotifyUpdateInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<LibraryNotifyConnection, PutLibraryNotifyError>({
+        path: `/api/storage/media-servers/${provider}`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name DeleteLibraryNotify
+     * @request DELETE:/api/storage/media-servers/{provider}
+     */
+    deleteLibraryNotify: (
+      provider: "plex" | "jellyfin",
+      params: RequestParams = {},
+    ) =>
+      this.request<void, DeleteLibraryNotifyError>({
+        path: `/api/storage/media-servers/${provider}`,
+        method: "DELETE",
         ...params,
       }),
   };
@@ -28619,6 +31527,27 @@ export class Api<
       this.request<MessageResponse, DeletePlaybackError>({
         path: `/api/playback/${id}`,
         method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Playback
+     * @name PostPlaybackObservation
+     * @request POST:/api/playback/{id}/observation
+     */
+    postPlaybackObservation: (
+      id: string,
+      data: PlaybackObservationInputInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<PlaybackObservationResponse, PostPlaybackObservationError>({
+        path: `/api/playback/${id}/observation`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

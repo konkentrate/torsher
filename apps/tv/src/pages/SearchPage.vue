@@ -26,6 +26,7 @@ import { useStackScroll } from '../composables/useStackScroll.ts'
 import { useTrending } from '../composables/useTrending.ts'
 import { useFocus } from '../focus/index.ts'
 import { returnedBack } from '../lib/navigation.ts'
+import { guestSession } from '../lib/guestSession.ts'
 import { addRecent, loadRecent, saveRecent } from '../lib/recentSearches.ts'
 import { stackOffset } from '../lib/rowStack.ts'
 import { noteReleaseOutcome, setReleaseTitle } from '../releaseMatch.ts'
@@ -65,7 +66,8 @@ const focus = useFocus()
 const query = ref('')
 const voiceSearchPending = ref(false)
 const voiceToast = ref('')
-const recent = ref(loadRecent())
+// Guest sessions do not get the local recent-search list (upstream change)
+const recent = ref(guestSession.value ? [] : loadRecent())
 const isPick = computed(() => !!props.pick)
 const releaseTexts = useReleaseTexts()
 const pickToast = ref('')
@@ -236,7 +238,8 @@ function pickRecent(text: string) {
 function rememberQuery() {
   if (hasQuery.value && !isEmpty.value && !isPick.value) {
     recent.value = addRecent(recent.value, query.value)
-    saveRecent(recent.value)
+    if (!guestSession.value)
+      saveRecent(recent.value)
   }
 }
 

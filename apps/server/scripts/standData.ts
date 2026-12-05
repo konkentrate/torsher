@@ -251,6 +251,11 @@ export function sanitizeDb(
 
       // Состояние провайдеров и привязки к реальным файлам не переносятся на стенд.
       for (const table of [
+        'guest_request_runs',
+        'guest_media_requests',
+        'guest_pairings',
+        'guest_sessions',
+        'guest_invitations',
         'subtitle_jobs',
         'subtitle_offsets',
         'downloaded_subtitles',
@@ -262,11 +267,22 @@ export function sanitizeDb(
           db.prepare(`DELETE FROM ${table}`).run()
       }
 
+      if (hasTable(db, 'guest_accounts')) {
+        db.prepare(
+          'UPDATE guest_accounts SET active = 0, version = version + 1',
+        ).run()
+      }
+
       if (hasTable(db, 'external_lists'))
         db.prepare('DELETE FROM external_lists').run()
 
-      if (hasTable(db, 'notification_channels'))
-        db.prepare('UPDATE notification_channels SET enabled = 0').run()
+      if (hasTable(db, 'notification_channels')) {
+        db.exec(`
+          DELETE FROM notification_channels
+          WHERE kind = 'webhook' AND json_extract(config, '$.mode') = 'playback';
+          UPDATE notification_channels SET enabled = 0;
+        `)
+      }
 
       // Папки, выбранные в панели вне каталогов данных, сервер только читает
       if (hasTable(db, 'library_folders')) {
@@ -342,6 +358,12 @@ export function sanitizeDb(
 
       if (hasTable(db, 'http_addons'))
         db.prepare('DELETE FROM http_addons').run()
+
+      if (hasTable(db, 'library_notify_connections')) {
+        db.exec(
+          'DELETE FROM library_notify_jobs; DELETE FROM library_notify_connections',
+        )
+      }
     })()
   }
   finally {

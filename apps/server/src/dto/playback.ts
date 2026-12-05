@@ -1,3 +1,4 @@
+import { watchTogetherBinding } from './watchTogether.ts'
 import { subtitleSearchContext } from './subtitles.ts'
 import { z } from 'zod'
 import { profileLanguages } from '../db/schema.ts'
@@ -80,6 +81,7 @@ export const createPlayback = z
     // Студия, которую слушали в прошлой раздаче: при смене раздачи — её дорожка
     voiceStudio: z.string().min(1).max(200).optional(),
     viewing: viewingStart.optional(),
+    room: watchTogetherBinding.optional(),
     profileId: z.string().min(1).max(100).optional(),
   })
   .refine(
@@ -167,6 +169,8 @@ const mediaInfo = z
 export const playback = z
   .object({
     sessionId: z.string(),
+    observationGeneration: z.uuid().optional(),
+    roomMediaGeneration: z.number().int().nonnegative().optional(),
     viewing: viewingAttempt.optional(),
     skipSegments: z
       .array(
@@ -225,6 +229,29 @@ export const playback = z
 export const playbackParams = z.object({
   id: z.string().min(1).max(100),
 })
+
+export const playbackObservationInput = z
+  .object({
+    generation: z.uuid(),
+    playerId: z.uuid(),
+    sequence: z.number().int().positive(),
+    previousSessionId: z.uuid().optional(),
+    state: z.enum(['playing', 'paused', 'stopped', 'completed']),
+    reason: z.enum(['user_exit', 'replaced', 'error']).optional(),
+  })
+  .refine(report => (report.state === 'stopped') === !!report.reason, {
+    path: ['reason'],
+  })
+  .meta({ id: 'playbackObservationInput' })
+
+export type PlaybackObservationInput = z.infer<typeof playbackObservationInput>
+
+export const playbackObservationResponse = z
+  .object({
+    sessionId: z.uuid().optional(),
+    renewGeneration: z.uuid().optional(),
+  })
+  .meta({ id: 'playbackObservationResponse' })
 
 /**
  * Чем кончилось воспроизведение на клиенте — для журнала сервера: вид ошибки
@@ -354,4 +381,5 @@ export const libraryStreamParams = z.object({
 
 export const streamQuery = z.object({
   token: z.string().max(2000).optional(),
+  playback: z.uuid().optional(),
 })

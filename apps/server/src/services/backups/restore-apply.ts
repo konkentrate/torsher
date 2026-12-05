@@ -178,6 +178,14 @@ async function migrateRestored(paths: BackupPaths) {
       `,
       ).run()
       db.exec(`
+        DELETE FROM guest_pairings;
+        DELETE FROM guest_sessions;
+        DELETE FROM shared_watchlist_permissions;
+        UPDATE guest_accounts SET active = 0, version = version + 1;
+        UPDATE guest_request_runs SET state = 'manual'
+        WHERE managed = 1 AND state IN ('starting', 'running', 'review');
+        UPDATE guest_invitations SET revoked_at = unixepoch() * 1000
+        WHERE used_at IS NULL AND revoked_at IS NULL;
         UPDATE usenet_clients SET verified = 0, lan_addresses = '[]';
         UPDATE usenet_jobs SET state = 'submitting' WHERE state = 'pending' AND active = 1;
         INSERT INTO server_settings (key, value, updated_at)
@@ -188,6 +196,26 @@ async function migrateRestored(paths: BackupPaths) {
             lan_addresses = NULL, download_origins = NULL
         WHERE protocol = 'newznab';
         UPDATE indexer_managers SET newznab_lan_addresses = NULL WHERE import_newznab = 1;
+        DELETE FROM library_notify_jobs;
+        UPDATE notification_channels
+        SET enabled = 0,
+            config = json_set(
+              config, '$.lanAddresses', json('[]'),
+              '$.approvalRequired', json('true'), '$.revision', lower(hex(randomblob(16)))
+            ),
+            last_error = NULL,
+            last_sent_at = NULL
+        WHERE kind = 'webhook' AND json_extract(config, '$.mode') = 'playback';
+        UPDATE library_notify_connections
+        SET enabled = 0,
+            lan_addresses = '[]',
+            revision = lower(hex(randomblob(16))),
+            blocked = 0,
+            blocked_bindings = '[]',
+            error_kind = 'needs_confirmation',
+            accepted_at = NULL,
+            retry_at = NULL,
+            failure_count = 0;
       `)
       db.exec(`DROP TABLE IF EXISTS "${MANIFEST_TABLE}"`)
     })()
