@@ -445,7 +445,9 @@ describe.runIf(hasFfmpeg())('source and HLS timing on FFmpeg', () => {
           const result = await inspect(linear.hls!, i)
           if (i === 0) {
             expect(result.a).toBeCloseTo(TS_OFFSET_SECONDS, 1)
-            expect(result.v).toBeCloseTo(TS_OFFSET_SECONDS + delay, 0)
+            // One frame at the fixture rate: ffmpeg 9 can land exactly on the
+            // boundary, which toBeCloseTo treats as a failure.
+            expect(Math.abs(result.v - (TS_OFFSET_SECONDS + delay))).toBeLessThanOrEqual(0.5)
           }
           else {
             expect(result.v - TS_OFFSET_SECONDS).toBeCloseTo(
@@ -521,6 +523,9 @@ describe.runIf(hasFfmpeg())('source and HLS timing on FFmpeg', () => {
   beforeAll(async () => {
     vi.stubEnv('FFMPEG_PATH', 'ffmpeg')
     vi.stubEnv('FFPROBE_PATH', 'ffprobe')
+    // These cases cover the frame-grid (timeline) alignment, which ships behind
+    // HLS_TIMELINE_ALIGNMENT: the image's ffmpeg 7 stalls on that path.
+    vi.stubEnv('HLS_TIMELINE_ALIGNMENT', '1')
     vi.spyOn(accel, 'mediaAccel').mockResolvedValue({
       mode: 'software',
       encoder: 'software',

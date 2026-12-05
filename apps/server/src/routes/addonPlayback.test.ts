@@ -46,6 +46,7 @@ import { insertHttpAddon, patchHttpAddon } from '../services/addons/config.ts'
 import { addonTransportDeps } from '../services/addons/transport.ts'
 import { hashToken } from '../services/devices/index.ts'
 import { setEngineDown, setEngineReady } from '../services/engine/index.ts'
+import * as accel from '../services/media/accel.ts'
 import * as probe from '../services/media/probe.ts'
 import {
   createSession,
@@ -106,6 +107,22 @@ describe.runIf(hasMediaTools())('guarded HTTP playback', () => {
   let holdPrefix: (() => Promise<void>) | undefined
 
   beforeAll(async () => {
+    // Encoding does not depend on the host's encoder probing here; a real probe
+    // costs seconds under load and made the MKV encode case flaky.
+    vi.spyOn(accel, 'mediaAccel').mockResolvedValue({
+      mode: 'software',
+      encoder: 'software',
+      gpus: [],
+      failed: [],
+      software: true,
+      softwareFps: 100,
+      softwareMaxHeight: 720,
+      gpuToneMapping: false,
+      softwareToneMapping: false,
+      toneMappingFps: null,
+      toneMappingMaxHeight: 720,
+      checkedAt: '2026-11-18',
+    })
     await migrateDb()
     getDb()
       .insert(users)
@@ -270,7 +287,10 @@ describe.runIf(hasMediaTools())('guarded HTTP playback', () => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
   })
-  afterAll(() => app.close())
+  afterAll(() => {
+    vi.restoreAllMocks()
+    app.close()
+  })
 
   function urlForMedia() {
     if (matroska || serveShort)
@@ -777,7 +797,23 @@ describe.runIf(hasMediaTools())('guarded HTTP playback', () => {
         },
       )
       expect(result.statusCode, result.body).toBe(200)
-      const playing = result.json()
+      // Перекодирование готовится в фоне: сессия сначала отдаётся со статусом
+      // 'probing', поэтому ждём готовности, как это делает playback.test.
+      let playing = result.json()
+      await vi.waitFor(
+        async () => {
+          playing = (
+            await app.inject({
+              url: `/api/playback/${playing.sessionId}`,
+              cookies: owner,
+            })
+          ).json()
+          expect(playing.status).toBe('ready')
+        },
+        // Сегмент на перекодировании может готовиться долго, когда тесты
+        // запущены параллельно и делят процессор
+        { timeout: 60_000 },
+      )
       expect(playing).toMatchObject({
         status: 'ready',
         mode: 'hls',
@@ -812,7 +848,7 @@ describe.runIf(hasMediaTools())('guarded HTTP playback', () => {
         { start: 0.2, end: 1, text: 'Embedded captions' },
       ])
     },
-    20_000,
+    90_000,
   )
   function mockSubtitles(asset?: () => Promise<Response> | Response) {
     const send = vi.mocked(addonTransportDeps.send)

@@ -408,20 +408,24 @@ describe.runIf(hasFfmpeg())('hlsTranscode на ffmpeg', () => {
 
   it('remux with a delayed first video timestamp cuts at the indexed keyframes', async () => {
     const delayed = join(dir, 'delayed.mkv')
+    // The video track comes from a second, delayed input: '-output_ts_offset'
+    // also moves the container start time since ffmpeg 9, which cancels the delay.
     execFileSync('ffmpeg', [
       '-v',
       'error',
       '-y',
       '-i',
       file,
+      '-itsoffset',
+      '0.083',
+      '-i',
+      file,
       '-map',
-      '0:v',
+      '1:v',
       '-map',
       '0:a',
       '-c',
       'copy',
-      '-output_ts_offset',
-      '0.083',
       delayed,
     ])
     const bytes = readFileSync(delayed)

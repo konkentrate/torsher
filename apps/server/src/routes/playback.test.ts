@@ -405,7 +405,6 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
     expect(body).toMatchObject({
       status: 'ready',
       mode: 'direct',
-      duration: 20,
       audioStream: 1,
       media: {
         container: 'mkv',
@@ -431,6 +430,8 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
         subtitles: [{ id: 'f1', language: 'rus', external: true }],
       },
     })
+    // ffmpeg 9 reports the container duration with millisecond precision
+    expect(body.duration).toBeCloseTo(20, 1)
     expect(body.streamUrl).toMatch(/^\/api\/stream\//)
   })
 
@@ -633,7 +634,10 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
       cookies: second,
     })
     expect((await app.inject({ url: direct.streamUrl })).statusCode).toBe(401)
-  })
+  },
+  // Освобождение общего кодировщика ждёт выхода ffmpeg: тест занимает ~10 с
+  // в одиночку и заметно больше, когда параллельные тесты делят процессор
+  60_000)
 
   it('uses the effective HLS duration in both playback state and playlist', async () => {
     const body = await start({ device: chrome })
@@ -700,7 +704,9 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
         .toString()
         .split('\n')[0],
     ).toBe('h264')
-  })
+  },
+  // Перекодирование AVI: на загруженной машине не укладывается в дефолтные 5 с
+  60_000)
 
   it('проба, сорванная движком, повторяется', async () => {
     const pause = vi.spyOn(probeDeps, 'pause').mockResolvedValue(undefined)
