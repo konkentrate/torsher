@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.14.0-kon (2026-12-05)
+
+### Features
+
+- **playback:** put HLS timeline alignment behind HLS_TIMELINE_ALIGNMENT ([ac3e71f](https://github.com/torsher-app/torsher/commit/ac3e71f9322366e81256f24accab89109d827ead))
+- **playback:** add Home Assistant playback webhooks (#284) ([24c156c](https://github.com/torsher-app/torsher/commit/24c156ca7a0ad45d755bb414c6600939afa83a93))
+- **mine:** add shared watchlist matching (#282) ([7f2a2b4](https://github.com/torsher-app/torsher/commit/7f2a2b4af5dc81675fdb84103f156f8cdc6226f7))
+- **watch-together:** add synchronized library playback (#280) ([7fbe115](https://github.com/torsher-app/torsher/commit/7fbe115c8e807a8b46e991426de41eb56e3c605b))
+- **guest-access:** add invited accounts and media requests (#279) ([55d2068](https://github.com/torsher-app/torsher/commit/55d2068743b91ca5d15567b780c4b116078e48ae))
+- **storage:** notify Plex and Jellyfin of library changes (#276) ([1cf11a4](https://github.com/torsher-app/torsher/commit/1cf11a4ea66c45e70ddcd093fb89d1c316faa69d))
+
+### Bug Fixes
+
+- **release-parser:** use \S in the scene episode title rule ([c181c64](https://github.com/torsher-app/torsher/commit/c181c6408e5b1999283c1d931c46e86c1b3b93b4))
+- **tv:** clarify the watch together menu entry (#283) ([5752a6b](https://github.com/torsher-app/torsher/commit/5752a6ba9bd955825f9d0145960416e6e5e10f3c))
+- **engine:** prioritize peer connections for active downloads (#278) ([56e8b03](https://github.com/torsher-app/torsher/commit/56e8b034e26f1142ce6ae481b809ebd1ce1a4884))
+- **library:** inherit titles for updated season packs (#277) ([84953c3](https://github.com/torsher-app/torsher/commit/84953c394c8af1cf354a942208d8d5006cf872e6))
+
+### Other
+
+- **server:** stabilise media tests for newer ffmpeg ([6b250a2](https://github.com/torsher-app/torsher/commit/6b250a20d72a98ac9eaf3f462f5628092dca15d8))
+- **api:** regenerate client after upstream merge ([f24ff3f](https://github.com/torsher-app/torsher/commit/f24ff3f7233be08dfc6a40d685cacc357365d3fd))
+- upstream main ([4c7c056](https://github.com/torsher-app/torsher/commit/4c7c05661417d2e764c1501b0eb2b3efd6c45c0d))
+- **backups:** stabilize restore checks in CI (#281) ([0d84565](https://github.com/torsher-app/torsher/commit/0d845651f407b2097eb57521f973a20aa85635be))
+
 ## 1.13.9-kon (2026-12-04)
 
 ### Bug Fixes
