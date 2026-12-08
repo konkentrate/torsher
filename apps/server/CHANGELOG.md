@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.0-kon (2026-12-08)
+
+### Features
+
+- **player:** add a fullscreen button to the browser player ([dd7aec1](https://github.com/konkentrate/torsher/commit/dd7aec12e27ee6da9f42b54cfbb915e965ddaef1))
+
 ## 1.14.0-kon (2026-12-05)
 
 ### Features
