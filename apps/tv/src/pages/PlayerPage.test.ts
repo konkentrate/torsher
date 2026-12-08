@@ -47,6 +47,7 @@ const mocks = vi.hoisted(() => ({
   restart: (_change: PlaybackRestart): Promise<void> => Promise.resolve(),
   media: undefined as unknown as HTMLVideoElement,
 }))
+vi.mock('../platform/index.ts', () => ({ platform: 'web' }))
 vi.mock('../lib/navigation.ts', () => ({ goBack: mocks.goBack }))
 vi.mock('../api.ts', () => ({
   api: {

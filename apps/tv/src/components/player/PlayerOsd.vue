@@ -54,6 +54,10 @@ const props = defineProps<{
   roomLabel?: string
   transportLocked?: boolean
   showSettings?: boolean
+  /** Браузер умеет полный экран: в оболочках ТВ кнопки нет */
+  fullscreenAvailable?: boolean
+  /** Плеер уже во весь экран */
+  fullscreen?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -65,6 +69,7 @@ const emit = defineEmits<{
   fromStart: []
   skip: []
   room: []
+  fullscreen: []
 }>()
 
 const { t, locale } = useI18n()
@@ -288,10 +293,24 @@ const peersText = computed(() => {
             class="osd__button"
             @click="emit('room')"
           />
-          <!-- Настройки — значком в своём блоке у правого края: кнопки ряда
-               сжимаются до него, но не наезжают -->
-          <template v-if="showSettings !== false" #end>
+          <!-- Полный экран и настройки — значками в своём блоке у правого
+               края: кнопки ряда сжимаются до них, но не наезжают -->
+          <template v-if="fullscreenAvailable || showSettings !== false" #end>
             <ActionButton
+              v-if="fullscreenAvailable"
+              v-focusable
+              icon-only
+              :icon="fullscreen ? 'fullscreenExit' : 'fullscreen'"
+              :label="
+                fullscreen
+                  ? t('player.fullscreenExit')
+                  : t('player.fullscreen')
+              "
+              class="osd__button osd__button--round osd__button--fullscreen"
+              @click="emit('fullscreen')"
+            />
+            <ActionButton
+              v-if="showSettings !== false"
               v-focusable
               icon-only
               icon="settings"
@@ -470,6 +489,10 @@ const peersText = computed(() => {
   margin-right: 0;
   padding: 0;
   border-radius: 50%;
+}
+
+.osd__button--fullscreen {
+  margin-right: calc(var(--u) * 18);
 }
 
 .osd__button :deep(.action-button__icon) {

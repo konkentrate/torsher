@@ -131,6 +131,24 @@ it('hides torrent metrics without stats, including library playback', async () =
   expect(html).not.toContain('Downloaded')
 })
 
+it('offers the fullscreen button only where the browser can toggle it', async () => {
+  const browserless = await render()
+  expect(browserless).not.toContain('aria-label="Fullscreen"')
+  expect(browserless).not.toContain('aria-label="Exit fullscreen"')
+
+  const available = await render({ fullscreenAvailable: true })
+  expect(available).toContain('aria-label="Fullscreen"')
+  expect(available).not.toContain('aria-label="Exit fullscreen"')
+
+  const active = await render({
+    fullscreenAvailable: true,
+    fullscreen: true,
+    showSettings: true,
+  })
+  expect(active).toContain('aria-label="Exit fullscreen"')
+  expect(active).toContain('aria-label="Settings"')
+})
+
 it('does not turn unknown measurements into zero', async () => {
   const html = await render({
     stats: {

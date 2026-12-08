@@ -96,6 +96,7 @@ import {
 import { usePlayback } from '../composables/usePlayback.ts'
 import { usePlayerTracks } from '../composables/usePlayerTracks.ts'
 import { usePlayerOsd } from '../composables/usePlayerOsd.ts'
+import { useFullscreen } from '../composables/useFullscreen.ts'
 import { usePlaybackSpeed } from '../composables/usePlaybackSpeed.ts'
 import { usePlayerArt } from '../composables/usePlayerArt.ts'
 import { useFocus } from '../focus/index.ts'
@@ -140,6 +141,7 @@ import {
 import { goBack } from '../lib/navigation.ts'
 import { titleRefOf } from '../lib/sources.ts'
 import { hasNativePlayer } from '../platform/android.ts'
+import { platform } from '../platform/index.ts'
 import {
   attachNativeVideo,
   nativePlaybackSnapshot,
@@ -284,6 +286,9 @@ const stageTitle = computed(
 )
 
 const video = ref<HTMLVideoElement>()
+// Корень страницы плеера: его и раскрывает полноэкранный режим. Удаление из
+// DOM при закрытии плеера само выводит браузер из режима
+const root = ref<HTMLElement>()
 // Ошибка сети — повтор; разбор сегментов не удался — ошибка медиа
 const hls = useHls((kind, detail) => {
   diagnosticError(
@@ -529,6 +534,13 @@ const osd = usePlayerOsd({
   // OSD мог появиться вместе с переходом в `playing`: таймлайн ещё не в DOM
   onShow: () => void nextTick(() => focus.activate('player-timeline')),
   onSeek: seekTo,
+})
+
+// Полный экран есть только у браузера: оболочки Android TV и webOS
+// открывают витрину во весь экран сами, и кнопка там ничего не меняла бы
+const fullscreen = useFullscreen({
+  enabled: () => platform === 'web' && !isWebos(),
+  target: () => root.value,
 })
 
 const step = computed<StageStep>(() => {
@@ -3118,6 +3130,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main
+    ref="root"
     class="player"
     @mousemove="onPointer"
     @click.capture="resetBack"
@@ -3267,6 +3280,8 @@ onBeforeUnmount(() => {
         :room-label="roomAction"
         :transport-locked="!!room && !room.host.value"
         :show-settings="!room"
+        :fullscreen-available="fullscreen.available.value"
+        :fullscreen="fullscreen.active.value"
         :titled="
           !room
             && !!titleId
@@ -3277,6 +3292,7 @@ onBeforeUnmount(() => {
         :has-next="!room && !!upNext"
         :skip-label="room ? undefined : skipLabel"
         @room="openRoom"
+        @fullscreen="fullscreen.toggle"
         @skip="skipCurrent"
         @toggle="toggle"
         @seek="seekTo($event * knownDuration, 'pointer')"

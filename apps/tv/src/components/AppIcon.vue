@@ -32,6 +32,8 @@ export type IconName
     | 'close'
     | 'lock'
     | 'list'
+    | 'fullscreen'
+    | 'fullscreenExit'
     | 'settings'
     | 'mine'
     | 'catalog'
@@ -187,6 +189,19 @@ const PATHS: Record<
       d: 'M5.28 5.28l2.12 2.12M16.6 16.6l2.12 2.12M5.28 18.72l2.12-2.12M16.6 7.4l2.12-2.12',
       width: 3,
     },
+  ],
+  // Уголки наружу — «развернуть», внутрь — «вернуть прежний размер»
+  fullscreen: [
+    'M9 3.5H3.5V9',
+    'M15 3.5h5.5V9',
+    'M20.5 15v5.5H15',
+    'M9 20.5H3.5V15',
+  ],
+  fullscreenExit: [
+    'M3.5 8.5H9V3.5',
+    'M20.5 8.5H15V3.5',
+    'M3.5 15.5H9V20.5',
+    'M20.5 15.5H15V20.5',
   ],
 }
 

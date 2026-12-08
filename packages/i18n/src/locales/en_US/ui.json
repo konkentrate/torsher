@@ -656,6 +656,8 @@
     "connectingPeersHint": "Peers were found, but a connection has not been established yet. Wait or choose another release.",
     "retry": "Retry",
     "back": "Back",
+    "fullscreen": "Fullscreen",
+    "fullscreenExit": "Exit fullscreen",
     "fromStart": "From start",
     "errors": {
       "unauthorized": {
