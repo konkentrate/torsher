@@ -19,6 +19,11 @@ import (
 // streamReadahead is the byte window kept ahead of the read position.
 var streamReadahead int64 = 16 << 20
 
+// streamReadTimeout is how long a single Read waits for its pieces. A stalled
+// read must not keep the HTTP response open forever: the player restarts the
+// stream from a fresh session instead.
+var streamReadTimeout = 30 * time.Second
+
 // streamReader streams one file: pieces around the position get a short
 // deadline, a wider window gets deadlines spaced further out, and reads block
 // until the piece under the cursor is on disk.
@@ -66,25 +71,33 @@ func (r *streamReader) ensure(deadlineMs int) {
 	r.api.sess.EnsurePieces(r.t.id, r.wantedPieces(), deadlineMs)
 }
 
+// pieces covers want bytes of the file from pos. Positions are relative to the
+// file, while libtorrent piece indices count from the first piece of the
+// torrent: the file's own offset must be added, or every file but the first
+// one waits on and prioritizes the pieces of the files before it.
+func (r *streamReader) pieces(pos, want int64) (int, int) {
+	pieceLength := r.t.info.PieceLength
+	if pieceLength <= 0 || want <= 0 || pos < 0 || pos >= r.file.Length {
+		return 0, -1
+	}
+	want = min(want, r.file.Length-pos)
+	first := r.file.Offset + pos
+	last := first + want - 1
+	return int(first / pieceLength), int(last / pieceLength)
+}
+
 func (r *streamReader) wantedPieces() []int {
 	r.mu.Lock()
 	pos := r.pos
 	r.mu.Unlock()
-	pieceLength := r.t.info.PieceLength
-	if pieceLength <= 0 {
-		return nil
-	}
-	start := pos
 	// Readahead plus the explicit window; the first pieces are the most urgent.
-	end := min(start+max(streamReadahead, r.window), r.file.Length)
-	first := int(start / pieceLength)
-	last := int((min(end, r.file.Length) - 1) / pieceLength)
+	first, last := r.pieces(pos, max(streamReadahead, r.window))
 	if last < first {
 		return nil
 	}
 	pieces := make([]int, 0, last-first+1)
 	for piece := first; piece <= last; piece++ {
-		pieces = append(pieces, int(piece))
+		pieces = append(pieces, piece)
 	}
 	return pieces
 }
@@ -107,7 +120,7 @@ func (r *streamReader) Read(p []byte) (int, error) {
 	if want <= 0 {
 		return 0, io.EOF
 	}
-	deadline := time.Now().Add(30 * time.Second)
+	deadline := time.Now().Add(streamReadTimeout)
 	for {
 		r.mu.Lock()
 		if r.closed {
@@ -123,9 +136,7 @@ func (r *streamReader) Read(p []byte) (int, error) {
 			r.lastEnsure = time.Now()
 		}
 		ready := true
-		pieceLength := r.t.info.PieceLength
-		first := int(pos / pieceLength)
-		last := int((pos + want - 1) / pieceLength)
+		first, last := r.pieces(pos, want)
 		for piece := first; piece <= last; piece++ {
 			if !r.api.sess.HavePiece(r.t.id, piece) {
 				ready = false
@@ -193,12 +204,14 @@ func (r *streamReader) Close() error {
 	}
 	r.closed = true
 	r.mu.Unlock()
-	r.api.sess.ClearDeadlines(r.t.id)
 	r.api.mu.Lock()
 	r.t.readers--
 	readers := r.t.readers
 	r.api.mu.Unlock()
 	if readers <= 0 {
+		// Deadlines live on the torrent, not on the reader: another episode of
+		// the same season pack may already be streaming here.
+		r.api.sess.ClearDeadlines(r.t.id)
 		// Stop downloading the file once playback ends, unless it was
 		// explicitly selected for a full download.
 		saved := r.api.savedOf(r.t)
