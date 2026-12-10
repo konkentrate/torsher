@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.16.0-kon (2026-12-10)
+
+### Features
+
+- **follow:** support anime episode numbering (#286) ([0d00e25](https://github.com/torsher-app/torsher/commit/0d00e25fd49d93f02bd43e94b51b0d0cfd23e510))
+- **tv:** support watch together on Android TV and webOS (#288) ([91e911f](https://github.com/torsher-app/torsher/commit/91e911fce5b3ce289977f4eb8bbea879182459e2))
+- **i18n:** add Simplified Chinese locale (#285) ([8a119c4](https://github.com/torsher-app/torsher/commit/8a119c47ad583a464979d87e4aad9137dac8fdcf))
+
+### Bug Fixes
+
+- **engine:** translate file positions into torrent pieces ([9cb2609](https://github.com/konkentrate/torsher/commit/9cb2609d18234d64de70301dd016371d923e6d22))
+- **ui:** resolve showcase focus/layout, panel dialogs, and i18n issues (#289) ([7a6ee53](https://github.com/torsher-app/torsher/commit/7a6ee530e55960908b8f0fcf7cc9a45570ada2f5))
+
 ## 1.15.0-kon (2026-12-08)
 
 ### Features
