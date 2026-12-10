@@ -5,6 +5,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  CloudDownload,
+  Inbox,
   Shuffle,
 } from '@lucide/vue'
 import { computed } from 'vue'
@@ -52,6 +54,8 @@ export type IconName
     | 'shuffle'
     | 'calendar'
     | 'microphone'
+    | 'requests'
+    | 'usenet'
 
 const props = defineProps<{ name: IconName }>()
 
@@ -69,7 +73,9 @@ const LUCIDE = {
   chevronLeft: ChevronLeft,
   chevronRight: ChevronRight,
   chevronUp: ChevronUp,
+  requests: Inbox,
   shuffle: Shuffle,
+  usenet: CloudDownload,
 }
 
 function isLucideName(name: IconName): name is keyof typeof LUCIDE {

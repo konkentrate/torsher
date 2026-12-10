@@ -10,6 +10,8 @@ interface TorsherShell {
   nativePlayer?: boolean
   /** В системе есть распознаватель речи для микрофона поиска */
   voiceSearch?: boolean
+  /** Оболочка умеет синхронный просмотр вдвоём */
+  watchTogether?: boolean
   /** Что умеет нативный плеер: его профиль уходит в `POST /playback` */
   deviceProfile?: unknown
 }
@@ -27,10 +29,10 @@ declare global {
 }
 
 export type PlayerCommand
-  = | { type: 'player.load', url: string, sourceId?: string }
+  = | { type: 'player.load', url: string, sourceId?: string, hls?: boolean }
     | { type: 'player.play' }
     | { type: 'player.pause' }
-    | { type: 'player.seek', time: number }
+    | { type: 'player.seek', time: number, seekId?: number }
     | { type: 'player.rate', rate: number }
     | { type: 'player.audio', index: number }
     | { type: 'player.stop' }
@@ -74,6 +76,9 @@ export const hasVoiceSearch
 /** Видео играет Media3 оболочки: плеер витрины отдаёт ему поток */
 export const hasNativePlayer
   = isAndroidShell && window.TorsherShell?.nativePlayer === true
+
+export const hasWatchTogetherBridge
+  = hasNativePlayer && window.TorsherShell?.watchTogether === true
 
 /** Профиль нативного плеера; вне оболочки — undefined */
 export function nativeDeviceProfile() {

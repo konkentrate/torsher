@@ -356,13 +356,7 @@ export type DiagnosticEventInput =
       /** @pattern ^\d{1,4}(?:\.\d{1,4}){0,3}$ */
       browserVersion?: string;
       osFamily:
-        | "webos"
-        | "android"
-        | "windows"
-        | "macos"
-        | "linux"
-        | "ios"
-        | "unknown";
+        "webos" | "android" | "windows" | "macos" | "linux" | "ios" | "unknown";
       /** @pattern ^\d{1,4}(?:\.\d{1,4}){0,3}$ */
       osVersion?: string;
       deviceModel: "unsupported";
@@ -1171,12 +1165,7 @@ export type DiagnosticEventInput =
       everDisplayed?: boolean;
       autoNext?: boolean;
       trigger?:
-        | "remote"
-        | "pointer"
-        | "countdown"
-        | "ended"
-        | "OSD_next"
-        | "exit";
+        "remote" | "pointer" | "countdown" | "ended" | "OSD_next" | "exit";
     }
   | {
       /** @pattern ^[\w-]{8,80}:\d{1,12}$ */
@@ -1394,10 +1383,7 @@ export type DiagnosticEventInput =
       session?: string;
       event: "source.resolve" | "source.attempt" | "source.selected";
       branch:
-        | "requested"
-        | "known_torrent"
-        | "follow_pick"
-        | "ranked_candidate";
+        "requested" | "known_torrent" | "follow_pick" | "ranked_candidate";
       outcome:
         | "ready"
         | "resolving"
@@ -2346,10 +2332,7 @@ export interface DiagnosticAckInput {
   rejected: {
     eventId: string;
     code:
-      | "disabled"
-      | "level_filtered"
-      | "invalid_event"
-      | "journal_unavailable";
+      "disabled" | "level_filtered" | "invalid_event" | "journal_unavailable";
   }[];
   serverInstance: string;
   fileSinkState: "enabled" | "disabled";
@@ -3803,10 +3786,7 @@ export interface ContinueRowInput {
 }
 
 export type HomeRowInput =
-  | ContinueRowInput
-  | ReleasesRowInput
-  | FilesRowInput
-  | CatalogRowInput;
+  ContinueRowInput | ReleasesRowInput | FilesRowInput | CatalogRowInput;
 
 export interface HomeResponseInput {
   rows: HomeRowInput[];
@@ -5486,6 +5466,170 @@ export interface OpenFollowPickInput {
   intent?: "follow-ready";
 }
 
+export interface FollowEpisodeOrderInput {
+  savedOrderId: "custom" | string | null;
+  releaseGroup: string | null;
+  /** @pattern ^[a-f\d]{64}$ */
+  revision: string | null;
+  confirmation: {
+    releaseTitle: string;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    absolute: number;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    season: number;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    episode: number;
+  } | null;
+  orders:
+    | {
+        /** @pattern ^[a-f\d]{24}$ */
+        id: string;
+        name: string;
+      }[]
+    | null;
+}
+
+export interface FollowEpisodeOrderCatalogInput {
+  seasons: {
+    /**
+     * @min 1
+     * @max 999
+     */
+    number: number;
+    name: string;
+  }[];
+  episodes: {
+    /**
+     * @min 1
+     * @max 9999
+     */
+    number: number;
+    name: string;
+    airDate: string | null;
+  }[];
+}
+
+export interface PreviewFollowEpisodeOrderInput {
+  groupId: "custom" | string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  releaseTitle: string;
+  /**
+   * @min 1
+   * @max 999
+   */
+  season?: number;
+  /**
+   * @min 1
+   * @max 9999
+   */
+  episode?: number;
+}
+
+export interface UpdateFollowEpisodeOrderInput {
+  groupId: "custom" | string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  releaseTitle: string;
+  /**
+   * @min 1
+   * @max 999
+   */
+  season: number;
+  /**
+   * @min 1
+   * @max 9999
+   */
+  episode: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  tmdbEpisodeId: number;
+  /** @pattern ^[a-f\d]{64}$ */
+  revision: string | null;
+}
+
+export interface FollowEpisodeOrderReleasesInput {
+  status: "ready" | "no_indexers" | "unavailable";
+  items: {
+    title: string;
+    indexer: string;
+    publishedAt: string | null;
+    detailsUrl: string | null;
+  }[];
+}
+
+export interface FollowEpisodeOrderSavedInput {
+  groupId: "custom" | string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  absolute: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  season: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  episode: number;
+}
+
+export interface FollowEpisodeOrderExampleInput {
+  groupId: "custom" | string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  absolute: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  season: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  episode: number;
+  releaseGroup: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  tmdbEpisodeId: number;
+  name: string;
+  airDate: string | null;
+}
+
 export interface UpdateFollowInput {
   voicePolicy?: FollowVoicePolicyInput;
   /**
@@ -5977,6 +6121,10 @@ export interface FollowDetailsInput {
   lastSearchAt: string | null;
   nextSearchAt: string | null;
   searchRequested: boolean;
+  episodeOrder?: {
+    mode: "tmdb" | "custom";
+    releaseGroup: string;
+  } | null;
 }
 
 export interface FollowCandidateInput {
@@ -6283,7 +6431,7 @@ export interface ProfileInput {
     | "teal"
     | "amber"
     | "slate";
-  language: "ru_RU" | "en_US" | null;
+  language: "ru_RU" | "en_US" | "zh_CN" | null;
   hasPin: boolean;
   ageLimit: 6 | 12 | 16 | 18 | null;
   posterRatings: ("tmdb" | "imdb")[];
@@ -6311,7 +6459,7 @@ export interface CreateProfileInput {
     | "teal"
     | "amber"
     | "slate";
-  language?: "ru_RU" | "en_US" | null;
+  language?: "ru_RU" | "en_US" | "zh_CN" | null;
   ageLimit?: 6 | 12 | 16 | 18 | null;
   /** @maxItems 10 */
   posterRatings?: ("tmdb" | "imdb")[];
@@ -6334,7 +6482,7 @@ export interface UpdateProfileInput {
     | "teal"
     | "amber"
     | "slate";
-  language?: "ru_RU" | "en_US" | null;
+  language?: "ru_RU" | "en_US" | "zh_CN" | null;
   ageLimit?: 6 | 12 | 16 | 18 | null;
   /** @maxItems 10 */
   posterRatings?: ("tmdb" | "imdb")[];
@@ -7563,7 +7711,7 @@ export interface CreatePlaybackInput {
   addonSubtitles?: true;
   title?: PlaybackTitleInput;
   device?: DeviceProfileInput;
-  language?: "ru_RU" | "en_US";
+  language?: "ru_RU" | "en_US" | "zh_CN";
   /**
    * @min 0
    * @max 9999
@@ -7861,7 +8009,7 @@ export interface MineBootstrapInput {
    * @maxLength 100
    */
   profileId: string;
-  language: "ru_RU" | "en_US" | null;
+  language: "ru_RU" | "en_US" | "zh_CN" | null;
   timeZone: string;
   /**
    * @format date
@@ -9518,6 +9666,7 @@ export interface NotificationParamsInput {
   names?: {
     ru_RU?: string;
     en_US?: string;
+    zh_CN?: string;
   };
   episodes?: string;
   season?: number;
@@ -9654,7 +9803,7 @@ export interface NotificationChannelBodyInput {
    */
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfigInput;
@@ -9681,7 +9830,7 @@ export interface NotificationChannelInput {
   kind: "telegram" | "webhook" | "ntfy" | "gotify" | "apprise" | "email";
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   panelUrl?: string;
   config: NotificationChannelConfigInput;
   secrets: string[];
@@ -9726,7 +9875,7 @@ export interface NotificationChannelTestBodyInput {
    */
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfigInput;
@@ -10864,7 +11013,7 @@ export interface ExportFileInput {
       | "teal"
       | "amber"
       | "slate";
-    language: "ru_RU" | "en_US" | null;
+    language: "ru_RU" | "en_US" | "zh_CN" | null;
     /**
      * @min -9007199254740991
      * @max 9007199254740991
@@ -11212,7 +11361,7 @@ export interface ExportFileInput {
        */
       name: string;
       enabled: boolean;
-      language: "ru_RU" | "en_US";
+      language: "ru_RU" | "en_US" | "zh_CN";
       /** @maxLength 2048 */
       panelUrl: string | null;
       config: Record<string, any>;
@@ -11882,7 +12031,7 @@ export interface ArrPreviewInput {
    * @maxLength 100
    */
   profileId: string;
-  language: "ru-RU" | "en-US";
+  language: "ru-RU" | "en-US" | "zh-CN";
 }
 
 export interface ArrPreviewStartedInput {
@@ -12288,13 +12437,7 @@ export type DiagnosticEvent =
       /** @pattern ^\d{1,4}(?:\.\d{1,4}){0,3}$ */
       browserVersion?: string;
       osFamily:
-        | "webos"
-        | "android"
-        | "windows"
-        | "macos"
-        | "linux"
-        | "ios"
-        | "unknown";
+        "webos" | "android" | "windows" | "macos" | "linux" | "ios" | "unknown";
       /** @pattern ^\d{1,4}(?:\.\d{1,4}){0,3}$ */
       osVersion?: string;
       deviceModel: "unsupported";
@@ -13103,12 +13246,7 @@ export type DiagnosticEvent =
       everDisplayed?: boolean;
       autoNext?: boolean;
       trigger?:
-        | "remote"
-        | "pointer"
-        | "countdown"
-        | "ended"
-        | "OSD_next"
-        | "exit";
+        "remote" | "pointer" | "countdown" | "ended" | "OSD_next" | "exit";
     }
   | {
       /** @pattern ^[\w-]{8,80}:\d{1,12}$ */
@@ -13326,10 +13464,7 @@ export type DiagnosticEvent =
       session?: string;
       event: "source.resolve" | "source.attempt" | "source.selected";
       branch:
-        | "requested"
-        | "known_torrent"
-        | "follow_pick"
-        | "ranked_candidate";
+        "requested" | "known_torrent" | "follow_pick" | "ranked_candidate";
       outcome:
         | "ready"
         | "resolving"
@@ -14278,10 +14413,7 @@ export interface DiagnosticAck {
   rejected: {
     eventId: string;
     code:
-      | "disabled"
-      | "level_filtered"
-      | "invalid_event"
-      | "journal_unavailable";
+      "disabled" | "level_filtered" | "invalid_event" | "journal_unavailable";
   }[];
   serverInstance: string;
   fileSinkState: "enabled" | "disabled";
@@ -17412,6 +17544,170 @@ export interface OpenFollowPick {
   intent?: "follow-ready";
 }
 
+export interface FollowEpisodeOrder {
+  savedOrderId: "custom" | string | null;
+  releaseGroup: string | null;
+  /** @pattern ^[a-f\d]{64}$ */
+  revision: string | null;
+  confirmation: {
+    releaseTitle: string;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    absolute: number;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    season: number;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    episode: number;
+  } | null;
+  orders:
+    | {
+        /** @pattern ^[a-f\d]{24}$ */
+        id: string;
+        name: string;
+      }[]
+    | null;
+}
+
+export interface FollowEpisodeOrderCatalog {
+  seasons: {
+    /**
+     * @min 1
+     * @max 999
+     */
+    number: number;
+    name: string;
+  }[];
+  episodes: {
+    /**
+     * @min 1
+     * @max 9999
+     */
+    number: number;
+    name: string;
+    airDate: string | null;
+  }[];
+}
+
+export interface PreviewFollowEpisodeOrder {
+  groupId: "custom" | string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  releaseTitle: string;
+  /**
+   * @min 1
+   * @max 999
+   */
+  season?: number;
+  /**
+   * @min 1
+   * @max 9999
+   */
+  episode?: number;
+}
+
+export interface UpdateFollowEpisodeOrder {
+  groupId: "custom" | string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  releaseTitle: string;
+  /**
+   * @min 1
+   * @max 999
+   */
+  season: number;
+  /**
+   * @min 1
+   * @max 9999
+   */
+  episode: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  tmdbEpisodeId: number;
+  /** @pattern ^[a-f\d]{64}$ */
+  revision: string | null;
+}
+
+export interface FollowEpisodeOrderReleases {
+  status: "ready" | "no_indexers" | "unavailable";
+  items: {
+    title: string;
+    indexer: string;
+    publishedAt: string | null;
+    detailsUrl: string | null;
+  }[];
+}
+
+export interface FollowEpisodeOrderSaved {
+  groupId: "custom" | string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  absolute: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  season: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  episode: number;
+}
+
+export interface FollowEpisodeOrderExample {
+  groupId: "custom" | string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  absolute: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  season: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  episode: number;
+  releaseGroup: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  tmdbEpisodeId: number;
+  name: string;
+  airDate: string | null;
+}
+
 export interface UpdateFollow {
   voicePolicy?: FollowVoicePolicy;
   /**
@@ -17903,6 +18199,10 @@ export interface FollowDetails {
   lastSearchAt: string | null;
   nextSearchAt: string | null;
   searchRequested: boolean;
+  episodeOrder?: {
+    mode: "tmdb" | "custom";
+    releaseGroup: string;
+  } | null;
 }
 
 export interface FollowCandidate {
@@ -18209,7 +18509,7 @@ export interface Profile {
     | "teal"
     | "amber"
     | "slate";
-  language: "ru_RU" | "en_US" | null;
+  language: "ru_RU" | "en_US" | "zh_CN" | null;
   hasPin: boolean;
   ageLimit: 6 | 12 | 16 | 18 | null;
   posterRatings: ("tmdb" | "imdb")[];
@@ -18237,7 +18537,7 @@ export interface CreateProfile {
     | "teal"
     | "amber"
     | "slate";
-  language?: "ru_RU" | "en_US" | null;
+  language?: "ru_RU" | "en_US" | "zh_CN" | null;
   ageLimit?: 6 | 12 | 16 | 18 | null;
   /** @maxItems 10 */
   posterRatings?: ("tmdb" | "imdb")[];
@@ -18260,7 +18560,7 @@ export interface UpdateProfile {
     | "teal"
     | "amber"
     | "slate";
-  language?: "ru_RU" | "en_US" | null;
+  language?: "ru_RU" | "en_US" | "zh_CN" | null;
   ageLimit?: 6 | 12 | 16 | 18 | null;
   /** @maxItems 10 */
   posterRatings?: ("tmdb" | "imdb")[];
@@ -19489,7 +19789,7 @@ export interface CreatePlayback {
   addonSubtitles?: true;
   title?: PlaybackTitle;
   device?: DeviceProfile;
-  language?: "ru_RU" | "en_US";
+  language?: "ru_RU" | "en_US" | "zh_CN";
   /**
    * @min 0
    * @max 9999
@@ -19787,7 +20087,7 @@ export interface MineBootstrap {
    * @maxLength 100
    */
   profileId: string;
-  language: "ru_RU" | "en_US" | null;
+  language: "ru_RU" | "en_US" | "zh_CN" | null;
   timeZone: string;
   /**
    * @format date
@@ -21444,6 +21744,7 @@ export interface NotificationParams {
   names?: {
     ru_RU?: string;
     en_US?: string;
+    zh_CN?: string;
   };
   episodes?: string;
   season?: number;
@@ -21580,7 +21881,7 @@ export interface NotificationChannelBody {
    */
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfig;
@@ -21607,7 +21908,7 @@ export interface NotificationChannel {
   kind: "telegram" | "webhook" | "ntfy" | "gotify" | "apprise" | "email";
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   panelUrl?: string;
   config: NotificationChannelConfig;
   secrets: string[];
@@ -21652,7 +21953,7 @@ export interface NotificationChannelTestBody {
    */
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfig;
@@ -22790,7 +23091,7 @@ export interface ExportFile {
       | "teal"
       | "amber"
       | "slate";
-    language: "ru_RU" | "en_US" | null;
+    language: "ru_RU" | "en_US" | "zh_CN" | null;
     /**
      * @min -9007199254740991
      * @max 9007199254740991
@@ -23138,7 +23439,7 @@ export interface ExportFile {
        */
       name: string;
       enabled: boolean;
-      language: "ru_RU" | "en_US";
+      language: "ru_RU" | "en_US" | "zh_CN";
       /** @maxLength 2048 */
       panelUrl: string | null;
       config: Record<string, any>;
@@ -23808,7 +24109,7 @@ export interface ArrPreview {
    * @maxLength 100
    */
   profileId: string;
-  language: "ru-RU" | "en-US";
+  language: "ru-RU" | "en-US" | "zh-CN";
 }
 
 export interface ArrPreviewStarted {
@@ -23991,28 +24292,23 @@ export type MarkNotificationsReadError = MessageResponse;
 export type GetNotificationChannelsError = MessageResponse;
 
 export type CreateNotificationChannelError =
-  | MessageResponse
-  | NotificationChannelConfigError;
+  MessageResponse | NotificationChannelConfigError;
 
 export type PreviewPlaybackWebhookAddressError =
-  | MessageResponse
-  | NotificationChannelConfigError;
+  MessageResponse | NotificationChannelConfigError;
 
 export type UpdateNotificationChannelError =
-  | MessageResponse
-  | NotificationChannelConfigError;
+  MessageResponse | NotificationChannelConfigError;
 
 export type SetNotificationChannelEnabledError =
-  | MessageResponse
-  | NotificationChannelConfigError;
+  MessageResponse | NotificationChannelConfigError;
 
 export type DeleteNotificationChannelError = MessageResponse;
 
 export type TestNotificationChannelError = MessageResponse;
 
 export type TestNotificationChannelDraftError =
-  | MessageResponse
-  | NotificationChannelConfigError;
+  MessageResponse | NotificationChannelConfigError;
 
 export type FindTelegramChatsError = MessageResponse;
 
@@ -24041,24 +24337,18 @@ export type PostAuthRefreshError = MessageResponse;
 export type GetUsersMeError = MessageResponse;
 
 export type PutUsersMePasswordError =
-  | MessageResponse
-  | WrongPasswordResponse
-  | TooManyAttemptsResponse;
+  MessageResponse | WrongPasswordResponse | TooManyAttemptsResponse;
 
 export type PutUsersMeUsernameError =
-  | MessageResponse
-  | WrongPasswordResponse
-  | TooManyAttemptsResponse;
+  MessageResponse | WrongPasswordResponse | TooManyAttemptsResponse;
 
 export type GetGuestsError = MessageResponse | TooManyAttemptsResponse;
 
 export type PostGuestInvitationError =
-  | MessageResponse
-  | TooManyAttemptsResponse;
+  MessageResponse | TooManyAttemptsResponse;
 
 export type DeleteGuestInvitationError =
-  | MessageResponse
-  | TooManyAttemptsResponse;
+  MessageResponse | TooManyAttemptsResponse;
 
 export type PutGuestError = MessageResponse | TooManyAttemptsResponse;
 
@@ -24069,14 +24359,12 @@ export type ResetGuestError = MessageResponse | TooManyAttemptsResponse;
 export type GetGuestDevicesError = MessageResponse | TooManyAttemptsResponse;
 
 export type RevokeGuestSessionsError =
-  | MessageResponse
-  | TooManyAttemptsResponse;
+  MessageResponse | TooManyAttemptsResponse;
 
 export type DeleteGuestDeviceError = MessageResponse | TooManyAttemptsResponse;
 
 export type AcceptGuestInvitationError =
-  | MessageResponse
-  | TooManyAttemptsResponse;
+  MessageResponse | TooManyAttemptsResponse;
 
 export type AcceptGuestResetError = MessageResponse | TooManyAttemptsResponse;
 
@@ -24089,14 +24377,12 @@ export type SignoutGuestError = MessageResponse | TooManyAttemptsResponse;
 export type GetMyGuestDevicesError = MessageResponse | TooManyAttemptsResponse;
 
 export type DeleteMyGuestDeviceError =
-  | MessageResponse
-  | TooManyAttemptsResponse;
+  MessageResponse | TooManyAttemptsResponse;
 
 export type StartGuestPairingError = MessageResponse | TooManyAttemptsResponse;
 
 export type ConfirmGuestPairingError =
-  | MessageResponse
-  | TooManyAttemptsResponse;
+  MessageResponse | TooManyAttemptsResponse;
 
 export type ClaimGuestPairingError = MessageResponse | TooManyAttemptsResponse;
 
@@ -24139,9 +24425,7 @@ export type PostIndexerTestError = MessageResponse;
 export type GetTitleAddonSourcesError = MessageResponse | HttpAddonError;
 
 export type PostTitleAddonSourcePlayError =
-  | MessageResponse
-  | HttpAddonError
-  | EngineUnavailableResponse;
+  MessageResponse | HttpAddonError | EngineUnavailableResponse;
 
 export type GetHomeAddonRowsError = MessageResponse | HttpAddonError;
 
@@ -24307,18 +24591,14 @@ export type GetTitleSourcesError = MessageResponse;
 export type PutTitleVoiceError = MessageResponse;
 
 export type PostTitleWatchError =
-  | MessageResponse
-  | WatchErrorResponse
-  | EngineUnavailableResponse;
+  MessageResponse | WatchErrorResponse | EngineUnavailableResponse;
 
 export type GetTitleProgressError = MessageResponse | MinePersonalError;
 
 export type GetTitleUpNextError = MessageResponse;
 
 export type PostTitleOpenError =
-  | MessageResponse
-  | WatchErrorResponse
-  | EngineUnavailableResponse;
+  MessageResponse | WatchErrorResponse | EngineUnavailableResponse;
 
 export type GetTitleFilesError = MessageResponse;
 
@@ -24333,13 +24613,10 @@ export type PostTitleDownloadError =
   | InsufficientStorageResponse;
 
 export type DeleteTitleDownloadError =
-  | MessageResponse
-  | EngineUnavailableResponse;
+  MessageResponse | EngineUnavailableResponse;
 
 export type PostTitleKeepError =
-  | MessageResponse
-  | EngineUnavailableResponse
-  | InsufficientStorageResponse;
+  MessageResponse | EngineUnavailableResponse | InsufficientStorageResponse;
 
 export type PutTitleWatchedError = MessageResponse;
 
@@ -24372,94 +24649,58 @@ export type GetMineError = MessageResponse;
 export type GetMineItemsError = MessageResponse;
 
 export type GetMineBootstrapError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMineSectionCountsError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type PutMineStartError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMineDiaryError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type PostMineDiaryError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMineDiaryMonthsError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type PatchMineDiaryEntryError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type DeleteMineDiaryEntryError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMineOverviewError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMineTitlePersonalError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type PatchMineTitlePersonalError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type PutMineSeenError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type PostMineCycleError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type PatchMineCycleError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMinePersonalContinueError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMinePersonalWatchedError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMineRecommendationsError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetMineRecommendationExclusionsError =
-  | (MessageResponse | MinePersonalError)
-  | MessageResponse
-  | MinePersonalError;
+  (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
 
 export type GetSharedWatchlistProfilesError = MessageResponse;
 
@@ -24468,9 +24709,7 @@ export type GetSharedWatchlistError = MessageResponse;
 export type GetSharedWatchlistAccessError = MessageResponse;
 
 export type PutSharedWatchlistPermissionError =
-  | MessageResponse
-  | (PinErrorResponse | MessageResponse)
-  | PinErrorResponse;
+  MessageResponse | (PinErrorResponse | MessageResponse) | PinErrorResponse;
 
 export type DeleteSharedWatchlistPermissionError = MessageResponse;
 
@@ -24499,36 +24738,30 @@ export type GetTorrentError = MessageResponse;
 export type DeleteTorrentError = MessageResponse | EngineUnavailableResponse;
 
 export type GetTorrentDeletePreviewError =
-  | MessageResponse
-  | EngineUnavailableResponse;
+  MessageResponse | EngineUnavailableResponse;
 
 export type PostTorrentRetryError = MessageResponse | EngineUnavailableResponse;
 
 export type PostTorrentDownloadError =
-  | MessageResponse
-  | EngineUnavailableResponse;
+  MessageResponse | EngineUnavailableResponse;
 
 export type PutTorrentPriorityError =
-  | MessageResponse
-  | EngineUnavailableResponse;
+  MessageResponse | EngineUnavailableResponse;
 
 export type PostTorrentPauseError = MessageResponse | EngineUnavailableResponse;
 
 export type PostTorrentResumeError =
-  | MessageResponse
-  | EngineUnavailableResponse;
+  MessageResponse | EngineUnavailableResponse;
 
 export type PutTorrentRetentionError =
-  | MessageResponse
-  | EngineUnavailableResponse;
+  MessageResponse | EngineUnavailableResponse;
 
 export type PutTorrentSeedingError = MessageResponse;
 
 export type PutTorrentTitleError = MessageResponse;
 
 export type DeleteTorrentLibraryError =
-  | MessageResponse
-  | EngineUnavailableResponse;
+  MessageResponse | EngineUnavailableResponse;
 
 export type GetTorrentStatsError = MessageResponse | EngineUnavailableResponse;
 
@@ -24605,24 +24838,18 @@ export type GetStorageBrowseError = MessageResponse;
 export type PostStorageCheckError = MessageResponse | EngineUnavailableResponse;
 
 export type PutStoragePathError =
-  | MessageResponse
-  | StoragePathErrorResponse
-  | EngineUnavailableResponse;
+  MessageResponse | StoragePathErrorResponse | EngineUnavailableResponse;
 
 export type PostStorageMoveError =
-  | MessageResponse
-  | StoragePathErrorResponse
-  | EngineUnavailableResponse;
+  MessageResponse | StoragePathErrorResponse | EngineUnavailableResponse;
 
 export type PostStorageMoveCancelError =
-  | MessageResponse
-  | EngineUnavailableResponse;
+  MessageResponse | EngineUnavailableResponse;
 
 export type GetLibraryNotifyError = MessageResponse | LibraryNotifyError;
 
 export type PostLibraryNotifyAddressError =
-  | MessageResponse
-  | LibraryNotifyError;
+  MessageResponse | LibraryNotifyError;
 
 export type PostLibraryNotifyCheckError = MessageResponse | LibraryNotifyError;
 
@@ -24651,12 +24878,10 @@ export type PostBackupRestoreError = MessageResponse | BackupErrorResponse;
 export type PostTransferExportError = MessageResponse;
 
 export type PostTransferImportPreviewError =
-  | TransferErrorResponse
-  | MessageResponse;
+  TransferErrorResponse | MessageResponse;
 
 export type PostTransferImportApplyError =
-  | MessageResponse
-  | BackupErrorResponse;
+  MessageResponse | BackupErrorResponse;
 
 export type PostArrConnectionError = MessageResponse | ArrErrorResponse;
 
@@ -24745,38 +24970,30 @@ export type PutFollowSettingsError = MessageResponse;
 export type GetExternalListsError = MessageResponse;
 
 export type PutExternalListKeyError =
-  | MessageResponse
-  | ExternalListsErrorResponse;
+  MessageResponse | ExternalListsErrorResponse;
 
 export type StartExternalListPreviewError =
-  | MessageResponse
-  | ExternalListsErrorResponse;
+  MessageResponse | ExternalListsErrorResponse;
 
 export type GetExternalListPreviewError =
-  | MessageResponse
-  | ExternalListsErrorResponse;
+  MessageResponse | ExternalListsErrorResponse;
 
 export type ConfirmExternalListError =
-  | MessageResponse
-  | ExternalListsErrorResponse;
+  MessageResponse | ExternalListsErrorResponse;
 
 export type PatchExternalListError =
-  | MessageResponse
-  | ExternalListsErrorResponse;
+  MessageResponse | ExternalListsErrorResponse;
 
 export type DeleteExternalListError =
-  | MessageResponse
-  | ExternalListsErrorResponse;
+  MessageResponse | ExternalListsErrorResponse;
 
 export type RunExternalListError = MessageResponse | ExternalListsErrorResponse;
 
 export type GetExternalListExclusionsError =
-  | MessageResponse
-  | ExternalListsErrorResponse;
+  MessageResponse | ExternalListsErrorResponse;
 
 export type DeleteExternalListExclusionError =
-  | MessageResponse
-  | ExternalListsErrorResponse;
+  MessageResponse | ExternalListsErrorResponse;
 
 export type GetSubtitleSettingsError = MessageResponse;
 
@@ -24851,6 +25068,18 @@ export type UpdateFollowError = MessageResponse;
 
 export type DeleteFollowError = MessageResponse;
 
+export type GetFollowEpisodeOrderError = MessageResponse;
+
+export type PutFollowEpisodeOrderError = MessageResponse;
+
+export type DeleteFollowEpisodeOrderError = MessageResponse;
+
+export type GetFollowEpisodeOrderReleasesError = MessageResponse;
+
+export type PostFollowEpisodeOrderPreviewError = MessageResponse;
+
+export type GetFollowEpisodeOrderCatalogError = MessageResponse;
+
 export type GetFollowCandidatesError = MessageResponse;
 
 export type PostFollowSearchError = MessageResponse;
@@ -24878,8 +25107,7 @@ export type PutCurrentPlayerSettingsError = MessageResponse;
 export type PatchProfileError = MessageResponse;
 
 export type DeleteProfileError =
-  | MessageResponse
-  | (MessageResponse | ProfileMoveConflict);
+  MessageResponse | (MessageResponse | ProfileMoveConflict);
 
 export type GetProfileHistoryError = MessageResponse;
 
@@ -24892,14 +25120,12 @@ export type PostProfileSelectError = MessageResponse | PinErrorResponse;
 export type GetProfileImportsError = MessageResponse;
 
 export type PostProfileImportError =
-  | ImportFormatErrorResponse
-  | MessageResponse;
+  ImportFormatErrorResponse | MessageResponse;
 
 export type GetProfileImportUnmatchedError = MessageResponse;
 
 export type PostProfileImportMatchError =
-  | MessageResponse
-  | HistoryMatchConflict;
+  MessageResponse | HistoryMatchConflict;
 
 export type DeleteProfileImportUnmatchedError = MessageResponse;
 
@@ -24912,24 +25138,19 @@ export type PostProfileImportApplyError = MessageResponse;
 export type PostProfileImportUndoError = MessageResponse;
 
 export type PostProfileJellyfinConnectionError =
-  | MessageResponse
-  | JellyfinImportError;
+  MessageResponse | JellyfinImportError;
 
 export type PostProfileJellyfinPreviewError =
-  | MessageResponse
-  | JellyfinImportError;
+  MessageResponse | JellyfinImportError;
 
 export type GetProfileJellyfinPreviewError =
-  | MessageResponse
-  | JellyfinImportError;
+  MessageResponse | JellyfinImportError;
 
 export type DeleteProfileJellyfinPreviewError =
-  | MessageResponse
-  | JellyfinImportError;
+  MessageResponse | JellyfinImportError;
 
 export type PostProfileJellyfinApplyError =
-  | MessageResponse
-  | JellyfinImportError;
+  MessageResponse | JellyfinImportError;
 
 export type GetProfileSimklError = MessageResponse | SimklError;
 
@@ -24952,8 +25173,7 @@ export type PostDevicePairingError = MessageResponse;
 export type GetDevicePairingError = MessageResponse;
 
 export type PostDevicePairingConfirmError =
-  | MessageResponse
-  | PairingErrorResponse;
+  MessageResponse | PairingErrorResponse;
 
 export type GetDevicesError = MessageResponse;
 
@@ -25009,8 +25229,10 @@ export interface ApiConfig<SecurityDataType = unknown> {
   customFetch?: typeof fetch;
 }
 
-export interface HttpResponse<D extends unknown, E extends unknown = unknown>
-  extends Response {
+export interface HttpResponse<
+  D extends unknown,
+  E extends unknown = unknown,
+> extends Response {
   data: D;
   error: E;
 }
@@ -31985,6 +32207,124 @@ export class Api<
       this.request<MessageResponse, DeleteFollowError>({
         path: `/api/follows/${id}`,
         method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name GetFollowEpisodeOrder
+     * @request GET:/api/follows/{id}/episode-order
+     */
+    getFollowEpisodeOrder: (id: string, params: RequestParams = {}) =>
+      this.request<FollowEpisodeOrder, GetFollowEpisodeOrderError>({
+        path: `/api/follows/${id}/episode-order`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name PutFollowEpisodeOrder
+     * @request PUT:/api/follows/{id}/episode-order
+     */
+    putFollowEpisodeOrder: (
+      id: string,
+      data: UpdateFollowEpisodeOrderInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<FollowEpisodeOrderSaved, PutFollowEpisodeOrderError>({
+        path: `/api/follows/${id}/episode-order`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name DeleteFollowEpisodeOrder
+     * @request DELETE:/api/follows/{id}/episode-order
+     */
+    deleteFollowEpisodeOrder: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeleteFollowEpisodeOrderError>({
+        path: `/api/follows/${id}/episode-order`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name GetFollowEpisodeOrderReleases
+     * @request GET:/api/follows/{id}/episode-order/releases
+     */
+    getFollowEpisodeOrderReleases: (id: string, params: RequestParams = {}) =>
+      this.request<
+        FollowEpisodeOrderReleases,
+        GetFollowEpisodeOrderReleasesError
+      >({
+        path: `/api/follows/${id}/episode-order/releases`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name PostFollowEpisodeOrderPreview
+     * @request POST:/api/follows/{id}/episode-order/preview
+     */
+    postFollowEpisodeOrderPreview: (
+      id: string,
+      data: PreviewFollowEpisodeOrderInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        FollowEpisodeOrderExample,
+        PostFollowEpisodeOrderPreviewError
+      >({
+        path: `/api/follows/${id}/episode-order/preview`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name GetFollowEpisodeOrderCatalog
+     * @request GET:/api/follows/{id}/episode-order/catalog
+     */
+    getFollowEpisodeOrderCatalog: (
+      id: string,
+      query?: {
+        season?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        FollowEpisodeOrderCatalog,
+        GetFollowEpisodeOrderCatalogError
+      >({
+        path: `/api/follows/${id}/episode-order/catalog`,
+        method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),
