@@ -22,6 +22,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      fork: ${{ steps.version.outputs.fork }}
       publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
@@ -38,12 +39,15 @@ jobs:
             exit 1
           fi
           echo "version=$package" >> "$GITHUB_OUTPUT"
+          # Personal fork builds are <upstream>-kon or <upstream>-kon.<n>: a
+          # stable build for signing and the APK, but never upstream's
+          # `latest`, and there is no site or webOS app to ship
           case "$package" in
-            # Personal fork builds end in -kon: stable for signing and the APK.
-            *-kon) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
-            *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
-            *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
+            *-kon|*-kon.*) fork=true; echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
+            *-*) fork=false; echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
+            *) fork=false; echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
           esac
+          echo "fork=$fork" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = tag ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
@@ -55,7 +59,7 @@ jobs:
   webos:
     needs: version
     # ares-package accepts only N.N.N, so -kon builds ship without the webOS app
-    if: needs.version.outputs.prerelease == 'false' && !endsWith(needs.version.outputs.version, '-kon')
+    if: needs.version.outputs.prerelease == 'false' && needs.version.outputs.fork != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -386,7 +390,7 @@ jobs:
   deploy-site:
     needs: [version, release]
     # The fork has no site to deploy
-    if: needs.release.result == 'success' && needs.version.outputs.prerelease == 'false' && !endsWith(needs.version.outputs.version, '-kon')
+    if: needs.release.result == 'success' && needs.version.outputs.prerelease == 'false' && needs.version.outputs.fork != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -35,6 +35,7 @@
     "test": "pnpm -r test",
     "i18n:check": "pnpm --filter @torsher/i18n test",
     "release": "bumpy release",
+    "release:kon": "bash scripts/release-kon.sh",
     "lint-staged": "lint-staged",
     "prepare": "simple-git-hooks"
   },
