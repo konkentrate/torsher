@@ -235,3 +235,62 @@ html.tv {
     min-height: 2.5rem;
   }
 }
+
+/* Phone readability: the panel was designed around desktop 13–14 px rows,
+   which is tiny on a handheld. Scale rem-based spacing/controls slightly and
+   raise the hand-written px text sizes to mobile body/secondary sizes. Short
+   landscape phones match by height, so the scale holds when rotated. */
+@media (max-width: 767px), (max-height: 500px) {
+  html {
+    font-size: 112.5%;
+  }
+
+  .text-xs {
+    font-size: 0.8125rem;
+  }
+
+  :where(
+    [class~='text-[9px]'],
+    [class~='text-[10px]'],
+    [class~='text-[10.5px]'],
+    [class~='text-[11px]']
+  ) {
+    font-size: 12px;
+  }
+
+  [class~='text-[12px]'] {
+    font-size: 13.5px;
+  }
+
+  [class~='text-[12.5px]'] {
+    font-size: 14.5px;
+  }
+
+  [class~='text-[13px]'] {
+    font-size: 15px;
+  }
+
+  [class~='text-[13.5px]'] {
+    font-size: 15.5px;
+  }
+
+  [class~='text-[14px]'] {
+    font-size: 16px;
+  }
+
+  [class~='text-[15px]'] {
+    font-size: 16.5px;
+  }
+
+  [class~='text-[17px]'] {
+    font-size: 18.5px;
+  }
+
+  [class~='text-[22px]'] {
+    font-size: 24px;
+  }
+
+  [class~='text-[24px]'] {
+    font-size: 26px;
+  }
+}
