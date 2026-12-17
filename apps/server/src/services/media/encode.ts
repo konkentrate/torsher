@@ -251,8 +251,9 @@ export function encodeFilterGraph(
     download()
     if (plan.hwDecode)
       splitPrefix = [...chain]
-    // Round source timestamps up so a held frame is never replaced early.
-    chain.push(`fps=${plan.frameRate}:round=up`)
+    // Round source timestamps to nearest frame (AV_ROUND_NEAR_INF) so millisecond-quantized
+    // containers like MKV do not drop or duplicate frames; colliding frames still keep the latest.
+    chain.push(`fps=${plan.frameRate}:round=near`)
     if (timeline.trim !== undefined)
       chain.push(`trim=start_pts=${timeline.trim}`)
   }
@@ -298,10 +299,10 @@ export function encodeFilterGraph(
   // Перевод в SDR уже кончается тем же форматом, что нужен кодировщику
   const filters = (list: string[]) =>
     list.filter((filter, i) => filter !== list[i - 1]).join(',')
-  // Report a decoded timestamp before fps can fill a gap or trim drops preroll.
-  // With hardware decode the split must follow the download: select and
+  // trim=end_frame=1 sends EOF upstream to split after frame 0 so [first] stops retaining frames in RAM/VRAM.
+  // With hardware decode the split must follow the download: trim and
   // metadata are software filters and cannot read GPU frames.
-  const splitTail = `split[video][first];[first]select='eq(n,0)',settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file='pipe\\:1':direct=1,nullsink;`
+  const splitTail = `split[video][first];[first]trim=end_frame=1,settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file='pipe\\:1':direct=1,nullsink;`
   const prefix = timeline
     ? splitPrefix
       ? `${source}${filters(splitPrefix)},${splitTail}`

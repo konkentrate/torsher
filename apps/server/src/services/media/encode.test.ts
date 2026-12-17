@@ -212,7 +212,7 @@ describe('encodeFilterGraph', () => {
 
   it('vAAPI с декодером и таймлайном: кадры выгружаются до fps', () => {
     expect(encodeFilterGraph(plan(vaapi, uhd), 0, { trim: 100 })).toBe(
-      '[0:0]scale_vaapi=w=1920:h=1080:format=p010le,hwdownload,format=p010le,split[video][first];[first]select=\'eq(n,0)\',settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file=\'pipe\\:1\':direct=1,nullsink;[video]fps=23.976:round=up,trim=start_pts=100,libplacebo=w=1920:h=1080:tonemapping=bt.2390:peak_detect=0:dithering=none:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:format=yuv420p,format=nv12,hwupload[v]',
+      '[0:0]scale_vaapi=w=1920:h=1080:format=p010le,hwdownload,format=p010le,split[video][first];[first]trim=end_frame=1,settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file=\'pipe\\:1\':direct=1,nullsink;[video]fps=23.976:round=near,trim=start_pts=100,libplacebo=w=1920:h=1080:tonemapping=bt.2390:peak_detect=0:dithering=none:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:format=yuv420p,format=nv12,hwupload[v]',
     )
   })
 
@@ -242,6 +242,39 @@ describe('encodeFilterGraph', () => {
         '[0:0]scale_vaapi=w=1920:h=1080:format=p010le,hwdownload,format=p010le,format=yuv420p[base]',
         '[0:4]scale=1920:1080[sub]',
         '[base][sub]overlay=eof_action=pass:repeatlast=0,format=nv12,hwupload[v]',
+      ].join(';'),
+    )
+  })
+
+  it('timeline: trim=end_frame=1 вместо select и fps с round=near', () => {
+    const linear = encodeFilterGraph(
+      plan(software, { ...xvid, frameRate: 24 }),
+      0,
+      {},
+    )
+    expect(linear).toBe(
+      '[0:0]split[video][first];[first]trim=end_frame=1,settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file=\'pipe\\:1\':direct=1,nullsink;[video]fps=24:round=near,format=yuv420p[v]',
+    )
+    expect(linear).not.toContain('select=')
+    expect(linear).not.toContain('round=up')
+
+    const trimmed = encodeFilterGraph(plan(vaapi, { ...uhd, hdr: false }), 0, {
+      trim: 48,
+    })
+    expect(trimmed).toBe(
+      '[0:0]scale_vaapi=w=1920:h=1080:format=p010le,hwdownload,format=p010le,split[video][first];[first]trim=end_frame=1,settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file=\'pipe\\:1\':direct=1,nullsink;[video]fps=23.976:round=near,trim=start_pts=48,format=nv12,hwupload[v]',
+    )
+
+    const burned = encodeFilterGraph(
+      plan(software, { ...xvid, frameRate: 24 }, 3),
+      0,
+      {},
+    )
+    expect(burned).toBe(
+      [
+        '[0:0]split[video][first];[first]trim=end_frame=1,settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file=\'pipe\\:1\':direct=1,nullsink;[video]fps=24:round=near,format=yuv420p[base]',
+        '[0:3]scale=720:400[sub]',
+        '[base][sub]overlay=eof_action=pass:repeatlast=0,format=yuv420p[v]',
       ].join(';'),
     )
   })
