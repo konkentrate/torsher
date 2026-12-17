@@ -20,7 +20,7 @@ import BrandMark from './BrandMark.vue'
 
 const { t } = useI18n()
 const route = useRoute()
-const { setOpenMobile } = useSidebar()
+const { setOpenMobile, isMobile } = useSidebar()
 const { attentionCount, ensureLoaded } = useSources()
 const downloads = useTorrents()
 const followed = useFollows()
@@ -37,9 +37,16 @@ const donateUrl = 'https://torsher.app/donate?ref=panel'
 // Имени сервера пока нет: подписью служит адрес, по которому открыта панель
 const host = useRequestURL().host
 
-// Выбранный пункт на фоне контента — иначе на фоне сайдбара его не видно
-const itemClass
-  = 'h-7.5 gap-2.5 px-2 text-[13.5px] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-active:bg-background data-active:text-foreground data-active:shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04)] [&_svg]:text-current'
+// Выбранный пункт на фоне контента — иначе на фоне сайдбара его не видно.
+// На телефоне строки выше: в лист панели удобнее попадать пальцем
+const itemClass = computed(() =>
+  [
+    'gap-2.5 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-active:bg-background data-active:text-foreground data-active:shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04)] [&_svg]:text-current',
+    isMobile.value
+      ? 'h-11 px-3 text-sm'
+      : 'h-7.5 px-2 text-[13.5px]',
+  ].join(' '),
+)
 
 function isActive(to: string) {
   return route.path === to || route.path.startsWith(`${to}/`)
@@ -70,7 +77,7 @@ watch(
 <template>
   <!-- На телефоне сайдбар — лист без отступов контейнера: отступы у секций -->
   <Sidebar variant="inset">
-    <SidebarHeader class="px-2 pt-3 md:px-0 md:pt-1">
+    <SidebarHeader class="px-2 pt-[max(0.75rem,env(safe-area-inset-top))] desk:px-0 desk:pt-1">
       <NuxtLink
         to="/"
         class="flex items-center gap-2.5 rounded-md px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -85,7 +92,7 @@ watch(
 
     <!-- Область прокручивается и обрезает выходящее за край: запас 2 px по
          бокам под кольцо фокуса, отрицательный отступ держит пункты на месте -->
-    <SidebarContent class="px-2 pt-2 md:-mx-0.5 md:px-0.5">
+    <SidebarContent class="px-2 pt-2 desk:-mx-0.5 desk:px-0.5">
       <nav :aria-label="t('panel.nav.label')">
         <SidebarMenu class="gap-px">
           <SidebarMenuItem v-for="item in navItems" :key="item.to">
@@ -101,7 +108,7 @@ watch(
             </SidebarMenuButton>
             <SidebarMenuBadge
               v-if="attentionOf(item.label) > 0"
-              class="top-1.25 right-1.5 h-4.5 min-w-4.5 rounded-full bg-destructive px-1.25 text-[11px] font-semibold text-white"
+              class="top-1/2! right-2.5 h-4.5 min-w-4.5 -translate-y-1/2 rounded-full bg-destructive px-1.25 text-[11px] font-semibold text-white"
             >
               <span aria-hidden="true">{{ attentionOf(item.label) }}</span>
               <span class="sr-only">{{
@@ -159,7 +166,7 @@ watch(
       </SidebarGroup>
     </SidebarContent>
 
-    <SidebarFooter class="px-2 pb-3 md:px-0 md:pb-1">
+    <SidebarFooter class="px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] desk:px-0 desk:pb-1">
       <SidebarMenu class="gap-px">
         <SidebarMenuItem>
           <SidebarMenuButton

@@ -42,7 +42,7 @@ const meta = computed(() =>
 
 <template>
   <li
-    class="grid gap-2 px-5 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+    class="grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5"
   >
     <div class="grid min-w-0 gap-0.5">
       <span class="truncate font-mono text-xs" :title="group.group">{{

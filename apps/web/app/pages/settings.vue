@@ -29,13 +29,13 @@ const current = computed(() =>
     <div class="min-h-0 flex-1 overflow-y-auto">
       <!-- Один контейнер на все страницы с контентом: заголовки стоят на одной линии -->
       <div
-        class="mx-auto grid w-full max-w-5xl gap-5 px-4 py-5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10 lg:px-8 lg:py-7"
+        class="mx-auto grid w-full max-w-5xl gap-5 px-4 pb-5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10 md:py-5 lg:px-8 lg:py-7"
       >
-        <!-- Прилипает на высоте верхнего отступа сетки (py-5 / lg:py-7): при
-             прокрутке подменю стоит на месте, а не подъезжает к краю -->
+        <!-- На телефоне подменю — липкая полоса вкладок под шапкой; на
+             десктопе прилипает на высоте верхнего отступа сетки -->
         <nav
           :aria-label="t('panel.settings.nav.label')"
-          class="no-scrollbar flex gap-0.5 overflow-x-auto border-b pb-2 md:sticky md:top-5 md:flex-col md:self-start md:border-b-0 md:pb-0 lg:top-7"
+          class="no-scrollbar sticky top-0 z-20 -mx-4 flex gap-0.5 overflow-x-auto border-b bg-background/95 px-4 py-2 backdrop-blur md:sticky md:top-5 md:mx-0 md:flex-col md:self-start md:border-b-0 md:bg-transparent md:px-0 md:py-0 md:pb-0 md:backdrop-blur-none lg:top-7"
         >
           <NuxtLink
             v-for="item in settingsItems"

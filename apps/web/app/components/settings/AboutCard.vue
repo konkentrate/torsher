@@ -29,7 +29,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <Card class="max-w-180 gap-5 p-5.5">
+  <Card class="max-w-180 gap-5 p-4 sm:p-5.5">
     <div class="flex items-center gap-3">
       <span
         class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"

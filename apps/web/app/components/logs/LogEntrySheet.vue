@@ -91,7 +91,7 @@ function onInteractOutside(event: Event) {
           class="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto p-4"
         >
           <dl
-            class="grid grid-cols-[112px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2.5 text-[13.5px]"
+            class="grid grid-cols-[92px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2.5 text-[13.5px] sm:grid-cols-[112px_minmax(0,1fr)]"
           >
             <dt class="text-muted-foreground">
               {{ t("panel.logs.card.time") }}
@@ -129,7 +129,7 @@ function onInteractOutside(event: Event) {
               {{ t("panel.logs.card.context") }}
             </h3>
             <dl
-              class="grid grid-cols-[112px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-[13px]"
+              class="grid grid-cols-[92px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-[13px] sm:grid-cols-[112px_minmax(0,1fr)]"
             >
               <template v-for="[key, value] in context" :key="key">
                 <dt

@@ -111,7 +111,7 @@ function onInteractOutside(event: Event) {
           </Alert>
 
           <dl
-            class="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-[13.5px]"
+            class="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-[13.5px] sm:grid-cols-[132px_minmax(0,1fr)]"
           >
             <dt class="text-muted-foreground">
               {{ t("panel.people.card.color") }}

@@ -219,31 +219,33 @@ async function saveFound(titleId: string) {
         <li
           v-for="row in items"
           :key="row.id"
-          class="flex h-14 items-center gap-3 border-b pr-2 pl-4 text-[13.5px]"
+          class="flex flex-col gap-2 border-b py-3 pr-3 pl-4 text-[13.5px] sm:flex-row sm:items-center sm:gap-3 sm:py-0 sm:h-14 sm:pr-2"
         >
-          <span
-            class="grid h-10 w-7 shrink-0 place-items-center overflow-hidden rounded-sm bg-muted text-muted-foreground"
-            aria-hidden="true"
-          >
-            <img
-              v-if="row.suggestion?.poster"
-              :src="row.suggestion.poster"
-              alt=""
-              class="size-full object-cover"
-              loading="lazy"
-              decoding="async"
+          <span class="flex min-w-0 flex-1 items-center gap-3">
+            <span
+              class="grid h-10 w-7 shrink-0 place-items-center overflow-hidden rounded-sm bg-muted text-muted-foreground"
+              aria-hidden="true"
             >
-            <FilmIcon v-else class="size-3.5" />
-          </span>
-          <span class="grid min-w-0 flex-1">
-            <span class="truncate font-medium">
-              {{ [row.title, row.year].filter(Boolean).join(" · ") }}
+              <img
+                v-if="row.suggestion?.poster"
+                :src="row.suggestion.poster"
+                alt=""
+                class="size-full object-cover"
+                loading="lazy"
+                decoding="async"
+              >
+              <FilmIcon v-else class="size-3.5" />
             </span>
-            <span class="truncate text-[12.5px] text-muted-foreground">
-              {{ meta(row) }}
+            <span class="grid min-w-0 flex-1">
+              <span class="truncate font-medium">
+                {{ [row.title, row.year].filter(Boolean).join(" · ") }}
+              </span>
+              <span class="truncate text-[12.5px] text-muted-foreground">
+                {{ meta(row) }}
+              </span>
             </span>
           </span>
-          <span class="flex shrink-0 items-center gap-1">
+          <span class="flex shrink-0 flex-wrap items-center gap-1">
             <LoadingButton
               v-if="row.suggestion"
               variant="outline"

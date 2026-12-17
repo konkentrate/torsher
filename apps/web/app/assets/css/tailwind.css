@@ -4,6 +4,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Full desktop shell: wide and tall enough. Phone landscape is wide but short, so
+   it keeps the compact mobile chrome instead of the desktop sidebar. */
+@custom-variant desk (@media (min-width: 768px) and (min-height: 501px));
+
 /*
  * Панель на ТВ (вход с витрины): всё в полтора раза крупнее. zoom, а не размер
  * корня: у панели есть и размеры в px, они тоже должны расти
@@ -202,5 +206,32 @@ html.tv {
   [role^='menuitem']:not([data-disabled]),
   [role='option']:not([data-disabled]) {
     cursor: pointer;
+  }
+}
+
+/* Phone ergonomics: inputs at 16 px stop iOS from zooming the page on focus, and
+   icon actions get a comfortable touch area without changing desktop density. */
+@media (pointer: coarse), (max-width: 767px) {
+  [data-slot='input'],
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
+
+  [data-slot='button'][data-size^='icon'] {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  [data-slot='toggle-group-item'],
+  [data-slot='select-trigger'] {
+    min-height: 2.25rem;
+  }
+
+  [role='menuitem'],
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'] {
+    min-height: 2.5rem;
   }
 }

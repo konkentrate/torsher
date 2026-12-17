@@ -16,7 +16,7 @@ defineProps<{
 <template>
   <!-- Одна настройка — одна карточка: подсказка или текущее значение слева в футере, действие справа -->
   <Card class="gap-0 py-0">
-    <div class="grid gap-3 p-5">
+    <div class="grid gap-3 p-4 sm:p-5">
       <div class="grid gap-1">
         <!-- Бейдж у заголовка — свойство настройки («После перезапуска»), а не её значение -->
         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -35,7 +35,7 @@ defineProps<{
       :class="
         stickyFooter ? 'sticky bottom-0 z-10 bg-card shadow-sm' : undefined
       "
-      class="flex-wrap justify-between gap-3 border-t bg-muted/50 px-5 py-3 text-[13px] text-muted-foreground [.border-t]:pt-3"
+      class="flex-wrap justify-between gap-3 border-t bg-muted/50 px-4 py-3 text-[13px] text-muted-foreground [.border-t]:pt-3 sm:px-5"
     >
       <span class="min-w-0"><slot name="hint" /></span>
       <slot name="action" />

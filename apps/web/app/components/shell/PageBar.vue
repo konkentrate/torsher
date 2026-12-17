@@ -21,24 +21,26 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
-const { toggleSidebar } = useSidebar()
+const { toggleSidebar, isMobile } = useSidebar()
 </script>
 
 <template>
-  <header class="flex h-12 shrink-0 items-center gap-1.5 border-b px-2 md:px-3">
+  <header
+    class="flex h-12 min-w-0 shrink-0 items-center gap-1.5 border-b bg-background px-2 desk:px-3"
+  >
     <Button
+      v-if="isMobile"
       variant="ghost"
       size="icon-sm"
-      class="md:hidden"
       :aria-label="t('panel.nav.open')"
       @click="toggleSidebar"
     >
       <MenuIcon />
     </Button>
-    <Breadcrumb class="min-w-0 px-1">
+    <Breadcrumb class="min-w-0 flex-1 px-1">
       <BreadcrumbList class="flex-nowrap gap-1.5 text-[13.5px] sm:gap-1.5">
-        <template v-if="parent">
-          <BreadcrumbItem class="hidden md:inline-flex">
+        <template v-if="parent && !isMobile">
+          <BreadcrumbItem>
             <BreadcrumbLink v-if="parentTo" as-child>
               <NuxtLink :to="parentTo">
                 {{ parent }}
@@ -48,7 +50,7 @@ const { toggleSidebar } = useSidebar()
               {{ parent }}
             </template>
           </BreadcrumbItem>
-          <BreadcrumbSeparator class="hidden md:block" />
+          <BreadcrumbSeparator />
         </template>
         <BreadcrumbItem class="min-w-0">
           <BreadcrumbPage class="truncate font-medium">
@@ -57,7 +59,7 @@ const { toggleSidebar } = useSidebar()
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-    <div class="ml-auto flex shrink-0 items-center gap-1.5">
+    <div class="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
       <slot name="actions" />
       <!-- Колокол — на каждой странице панели, последним справа -->
       <NotificationsBell />

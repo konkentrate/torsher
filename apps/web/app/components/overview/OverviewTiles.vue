@@ -125,7 +125,7 @@ const playback = computed(() => {
 </script>
 
 <template>
-  <div class="grid gap-4 sm:grid-cols-2">
+  <div class="grid gap-3 sm:grid-cols-2 sm:gap-4">
     <OverviewTile
       to="/downloads"
       :title="t('panel.nav.torrents')"

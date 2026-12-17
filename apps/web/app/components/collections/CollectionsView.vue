@@ -82,7 +82,7 @@ onMounted(() => {
     >
       <Button size="sm" @click="isCreateOpen = true">
         <PlusIcon aria-hidden="true" />
-        {{ t("panel.collections.add") }}
+        <span class="max-sm:sr-only">{{ t("panel.collections.add") }}</span>
       </Button>
     </template>
   </PageBar>

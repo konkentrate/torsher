@@ -20,7 +20,7 @@ defineProps<{
     <Card
       class="h-full gap-0 py-0 group-hover/tile:bg-muted/50 dark:group-hover/tile:bg-muted"
     >
-      <div class="grid flex-1 content-start gap-2 p-5">
+      <div class="grid flex-1 content-start gap-2 p-4 sm:p-5">
         <span
           class="flex items-center gap-2 text-[13px] font-medium text-muted-foreground"
         >
@@ -35,7 +35,7 @@ defineProps<{
         <slot />
       </div>
       <CardFooter
-        class="min-h-11 gap-2 border-t bg-muted/50 px-5 py-3 text-[13px] text-muted-foreground [.border-t]:pt-3"
+        class="min-h-11 gap-2 border-t bg-muted/50 px-4 py-3 text-[13px] text-muted-foreground [.border-t]:pt-3 sm:px-5"
       >
         <slot name="footer" />
       </CardFooter>

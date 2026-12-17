@@ -90,7 +90,7 @@ function notes(folder: LibraryFolder) {
   <Card class="gap-0 py-0">
     <!-- Все строки карточки — на одной сетке: колонка иконок 32 px, текст правее -->
     <div
-      class="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 px-5 pt-4 pb-3"
+      class="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 px-4 pt-4 pb-3 sm:px-5"
     >
       <span
         class="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground"
@@ -159,7 +159,7 @@ function notes(folder: LibraryFolder) {
       <li
         v-for="folder in library.folders"
         :key="folder.id"
-        class="grid grid-cols-[32px_minmax(0,1fr)_auto] items-start gap-3 px-5 py-3"
+        class="grid grid-cols-[32px_minmax(0,1fr)_auto] items-start gap-3 px-4 py-3 sm:px-5"
       >
         <span class="grid size-8 place-items-center" aria-hidden="true">
           <FolderIcon class="size-4 text-muted-foreground" />
@@ -221,7 +221,7 @@ function notes(folder: LibraryFolder) {
     <button
       v-if="!library.managed"
       type="button"
-      class="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-3 rounded-b-xl border-t px-5 py-2.5 text-left text-[13.5px] font-medium outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      class="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-3 rounded-b-xl border-t px-4 py-2.5 text-left text-[13.5px] font-medium outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5"
       @click="emit('addFolder')"
     >
       <PlusIcon

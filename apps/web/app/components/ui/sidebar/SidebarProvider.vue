@@ -36,7 +36,8 @@ const emits = defineEmits<{
   'update:open': [open: boolean]
 }>()
 
-const isMobile = useMediaQuery('(max-width: 768px)')
+// Short landscape phones also use the mobile sheet: the desktop sidebar needs height
+const isMobile = useMediaQuery('(max-width: 767px), (max-height: 500px)')
 const openMobile = ref(false)
 
 const open = useVModel(props, 'open', emits, {
