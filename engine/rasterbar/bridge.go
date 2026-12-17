@@ -1,12 +1,10 @@
-//go:build rasterbar
-
-// Package rasterbar is a libtorrent-rasterbar worker behind Torsher's local
-// engine HTTP API. It is built only with the rasterbar tag and CGO.
+// Package rasterbar is the libtorrent-rasterbar torrent engine behind
+// Torsher's local engine HTTP API. It links libtorrent through CGO.
 package rasterbar
 
 /*
 #cgo CXXFLAGS: -std=c++17 -O2
-#cgo LDFLAGS: -L/usr/local/lib -Wl,-Bstatic -ltorrent-rasterbar -lboost_system -lssl -lcrypto -lz -Wl,-Bdynamic -ldl -lpthread -lm
+#cgo LDFLAGS: -L/usr/local/lib -Wl,-Bstatic -ltorrent-rasterbar -lboost_system -lssl -lcrypto -lz -lzstd -Wl,-Bdynamic -ldl -lpthread -lm
 #include <stdlib.h>
 #include "ltbridge.h"
 */

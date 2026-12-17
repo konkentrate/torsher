@@ -90,8 +90,10 @@ struct lt_session {
 	std::mutex mu;
 	std::map<int, torrent_entry> torrents;
 	int next_id = 1;
+	bool disable_pex = false;
 
-	explicit lt_session(lt::settings_pack const& pack) : ses(pack, lt::session::add_default_plugins) {}
+	lt_session(lt::settings_pack const& pack, bool no_pex)
+		: ses(pack, lt::session::add_default_plugins), disable_pex(no_pex) {}
 };
 
 extern "C" {
@@ -110,7 +112,6 @@ lt_session* lt_session_new(const char* listen, const char* outgoing, int enable_
 		p.set_bool(lt::settings_pack::enable_upnp, enable_upnp != 0);
 		p.set_bool(lt::settings_pack::enable_natpmp, enable_upnp != 0);
 		p.set_bool(lt::settings_pack::allow_multiple_connections_per_ip, false);
-		(void)enable_pex;
 		int enc = encrypt_mode == LT_ENC_REQUIRE ? lt::settings_pack::pe_forced : lt::settings_pack::pe_enabled;
 		p.set_int(lt::settings_pack::in_enc_policy, enc);
 		p.set_int(lt::settings_pack::out_enc_policy, enc);
@@ -126,7 +127,7 @@ lt_session* lt_session_new(const char* listen, const char* outgoing, int enable_
 		p.set_int(lt::settings_pack::alert_mask,
 			lt::alert_category::error | lt::alert_category::status | lt::alert_category::tracker |
 				lt::alert_category::storage | lt::alert_category::connect);
-		auto* s = new lt_session(p);
+		auto* s = new lt_session(p, enable_pex == 0);
 		return s;
 	} catch (std::exception const& e) {
 		set_err(err, errlen, e.what());
@@ -159,6 +160,7 @@ int lt_add_torrent(lt_session* s, const char* metainfo, int len, const char* sav
 		atp.flags &= ~lt::torrent_flags::auto_managed;
 		atp.flags &= ~lt::torrent_flags::paused;
 		if (paused) atp.flags |= lt::torrent_flags::paused;
+		if (s->disable_pex) atp.flags |= lt::torrent_flags::disable_pex;
 		atp.flags &= ~lt::torrent_flags::duplicate_is_error;
 
 		// Trackers come from the metainfo explicitly: setting atp.ti alone does
@@ -248,6 +250,7 @@ int lt_add_magnet(lt_session* s, const char* magnet, const char* save_path, int 
 		atp.flags &= ~lt::torrent_flags::auto_managed;
 		atp.flags &= ~lt::torrent_flags::paused;
 		if (paused) atp.flags |= lt::torrent_flags::paused;
+		if (s->disable_pex) atp.flags |= lt::torrent_flags::disable_pex;
 		auto handle = s->ses.add_torrent(atp, ec);
 		if (ec) {
 			set_err(err, errlen, ec.message());

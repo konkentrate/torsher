@@ -3,7 +3,6 @@ import { seedModes } from '../db/schema.ts'
 import { engineNetworkBinding } from '../services/engine/client.ts'
 import {
   encryptionModes,
-  engineBackends,
   restartKeys,
 } from '../services/torrents/settings.ts'
 
@@ -45,7 +44,6 @@ const values = z.object({
   pex: z.boolean(),
   encryption: z.enum(encryptionModes),
   bindInterface: z.string(),
-  engine: z.enum(engineBackends),
 })
 
 export const torrentSettingValues = values.meta({ id: 'torrentSettingValues' })

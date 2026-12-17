@@ -1,4 +1,4 @@
-//go:build rasterbar && !linux
+//go:build !linux
 
 package rasterbar
 

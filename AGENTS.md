@@ -56,6 +56,23 @@ a released version. Because semver sorts every `1.11.x-kon.*` below
 - the update panel: `-kon` versions parse as prereleases, so the panel's
   `stable` channel never offers them (deployments use `beta`).
 
+
+## Torrent engine
+
+The fork ships libtorrent-rasterbar as the only torrent engine. The old
+anacrolix engine source is gone; `engine/` builds the single `torsher-engine`
+binary (Go + CGO, libtorrent-rasterbar 2.0.16) and the production Dockerfile
+copies only that binary to `/usr/local/bin/torsher-engine`. There is no engine
+selector or persisted `engine` setting; old saved values are ignored.
+`ENGINE_PATH` still overrides the engine binary, while
+`ENGINE_RASTERBAR_PATH` no longer exists. The `--network-guard` helper mode used
+by the `torsher-network-guard` container is part of the same binary.
+
+For local development, `Containerfile` provides Node 24.21, Go 1.24, ffmpeg and
+the libtorrent toolchain; run checks in a throwaway rootless Podman container
+with `--userns=keep-id --group-add keep-groups` so permission tests and the
+mounted workspace behave as the `agent` user.
+
 ## Android version code
 
 `apps/tv-shell-android/app/build.gradle.kts` folds the fork counter into

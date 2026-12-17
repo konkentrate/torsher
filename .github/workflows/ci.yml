@@ -71,37 +71,15 @@ jobs:
     # from being skipped along with the PR-only changes job.
     if: ${{ !cancelled() && (github.event_name == 'push' || needs.changes.outputs.engine == 'true') }}
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: engine
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: engine/go.mod
-          cache-dependency-path: engine/go.sum
-
-      - run: test -z "$(gofmt -l .)"
-
-      - run: go vet ./...
-
-      - run: TORRENT_STORAGE_DEFAULT_FILE_IO=classic go test -race ./...
-
-      - run: CGO_ENABLED=0 go build -o /dev/null .
-
-  engine-rasterbar:
-    needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'push' || needs.changes.outputs.engine == 'true') }}
-    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # Pin 2.0.16 and build it exactly like the release image does.
+      # Pin libtorrent 2.0.16 and build it exactly like the release image does.
       - run: docker build -f docker/rasterbar-dev.Dockerfile -t torsher-rasterbar-dev .
 
       - run: >-
           docker run --rm -v "$PWD":/src -w /src/engine torsher-rasterbar-dev
-          go test -tags rasterbar ./rasterbar/ -count=1
+          bash -lc 'test -z "$(gofmt -l .)" && go vet ./... && go test ./rasterbar/ -count=1 && go build -buildvcs=false -o /dev/null ./cmd/torsher-engine'
 
   android:
     needs: changes

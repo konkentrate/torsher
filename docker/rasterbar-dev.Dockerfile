@@ -1,4 +1,4 @@
-# Dev/build image for the optional libtorrent-rasterbar engine.
+# Dev/build image for the libtorrent-rasterbar torrent engine.
 # Not used by the production image; the production stage reuses the same
 # libtorrent build recipe with --platform=$TARGETPLATFORM.
 ARG GO_VERSION=1.24
@@ -10,7 +10,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       build-essential ca-certificates curl pkg-config cmake \
-      libboost-dev libboost-system-dev libssl-dev zlib1g-dev \
+      libboost-dev libboost-system-dev libssl-dev libzstd-dev zlib1g-dev \
  && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL "https://github.com/arvidn/libtorrent/releases/download/v${LIBTORRENT_VERSION}/libtorrent-rasterbar-${LIBTORRENT_VERSION}.tar.gz" \

@@ -1972,14 +1972,6 @@
           "on": "开启：{list}",
           "off": "仅追踪器"
         },
-        "engine": {
-          "title": "种子引擎",
-          "text": "负责下载、做种和向追踪器宣告的底层库。选择在引擎重启后生效；不会同时运行另一个引擎。",
-          "anacrolix": "内置（anacrolix）",
-          "anacrolixText": "默认。除 Torsher 本身外不需要任何组件。",
-          "rasterbar": "Libtorrent（Rasterbar）",
-          "rasterbarText": "真正的 libtorrent-rasterbar，拥有自己的客户端标识。适用于拒绝内置引擎的追踪器。连接数上限对整个会话生效。"
-        },
         "encryption": {
           "title": "加密",
           "text": "与节点之间的连接加密。",

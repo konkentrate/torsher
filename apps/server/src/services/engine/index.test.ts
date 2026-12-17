@@ -30,7 +30,7 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-it('выбирает бинарник по сохранённому движку', () => {
+it('запускает единственный бинарник движка', () => {
   const temp = mkdtempSync(join(tmpdir(), 'torsher-engine-binary-'))
   vi.stubEnv('DOWNLOADS_PATH', temp)
   createSupervisor.mockReturnValue({
@@ -46,17 +46,11 @@ it('выбирает бинарник по сохранённому движку
     createEngine(log)
     const options = createSupervisor.mock.calls.at(-1)![0]
     const binary = options.binaryPath
-    if (typeof binary !== 'function')
-      throw new Error('binary path must follow the selected engine')
+    if (typeof binary === 'function')
+      throw new Error('binary path must be a single engine binary')
 
-    expect(binary()).toContain('torsher-engine')
-    expect(binary()).not.toContain('rasterbar')
-
-    saveTorrentSettings({ engine: 'rasterbar' })
-    expect(binary()).not.toContain('rasterbar')
-
-    expect(restartEngine({ graceful: true, applySettings: true })).toBe(true)
-    expect(binary()).toContain('torsher-engine-rasterbar')
+    expect(binary).toContain('torsher-engine')
+    expect(binary).not.toContain('rasterbar')
   }
   finally {
     rmSync(temp, { recursive: true, force: true })

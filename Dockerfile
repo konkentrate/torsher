@@ -3,36 +3,16 @@
 ARG NODE_VERSION=24.21.0
 ARG GO_VERSION=1.24
 
-# Торрент-движок (engine/, Go): собирается на платформе сборщика под целевую
-# архитектуру без cgo — статический бинарник, эмуляция не нужна. Лицензии
-# всех вошедших в него Go-модулей кладутся рядом
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-bookworm AS engine
-ARG TARGETARCH
-WORKDIR /src
-COPY engine/go.mod engine/go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
-COPY engine/ ./
-ENV CGO_ENABLED=0 GOOS=linux
-RUN --mount=type=cache,target=/go/pkg/mod \
-    --mount=type=cache,target=/root/.cache/go-build \
-    GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/torsher-engine . \
- && GOARCH=$TARGETARCH go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' . \
-    | sort -u \
-    | while read -r module dir; do \
-        mkdir -p "/out/licenses/$module" \
-        && find "$dir" -maxdepth 1 -type f \( -iname 'license*' -o -iname 'licence*' -o -iname 'copying*' -o -iname 'notice*' \) \
-             -exec cp {} "/out/licenses/$module/" \; ; \
-      done
-
-# libtorrent-rasterbar: необязательный движок. Собирается под целевую
-# архитектуру: C++-библиотеке нужен компилятор целевой платформы (arm64 — через
-# эмуляцию). Версия закреплена; статическая линковка убирает рантайм-зависимости
-FROM --platform=$TARGETPLATFORM golang:${GO_VERSION}-bookworm AS rasterbar
+# Торрент-движок (engine/, Go + libtorrent-rasterbar): собирается под целевую
+# архитектуру. C++-библиотеке нужен компилятор целевой платформы (arm64 — через
+# эмуляцию). Версия закреплена; статическая линковка убирает рантайм-зависимости.
+# Лицензии Go-модулей и libtorrent кладутся рядом
+FROM --platform=$TARGETPLATFORM golang:${GO_VERSION}-bookworm AS engine
 ARG LIBTORRENT_VERSION=2.0.16
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       build-essential cmake curl ca-certificates pkg-config \
-      libboost-dev libboost-system-dev libssl-dev zlib1g-dev \
+      libboost-dev libboost-system-dev libssl-dev libzstd-dev zlib1g-dev \
  && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL "https://github.com/arvidn/libtorrent/releases/download/v${LIBTORRENT_VERSION}/libtorrent-rasterbar-${LIBTORRENT_VERSION}.tar.gz" \
       -o /tmp/libtorrent.tar.gz \
@@ -54,10 +34,10 @@ COPY engine/ ./
 ENV CGO_ENABLED=1
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go build -tags rasterbar -trimpath \
+    go build -buildvcs=false -trimpath \
       -ldflags="-s -w -linkmode external -extldflags '-static-libstdc++ -static-libgcc'" \
-      -o /out/torsher-engine-rasterbar ./cmd/torsher-engine-rasterbar \
- && go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' . \
+      -o /out/torsher-engine ./cmd/torsher-engine \
+ && go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/torsher-engine \
     | sort -u \
     | while read -r module dir; do \
         mkdir -p "/out/licenses/$module" \
@@ -153,7 +133,6 @@ ENV NODE_ENV=production \
     DOWNLOADS_PATH=/data/torrents \
     LIBRARY_PATH=/data/library \
     ENGINE_PATH=/usr/local/bin/torsher-engine \
-    ENGINE_RASTERBAR_PATH=/usr/local/bin/torsher-engine-rasterbar \
     FFMPEG_PATH=/usr/bin/ffmpeg \
     FPCALC_PATH=/usr/bin/fpcalc \
     FFPROBE_PATH=/usr/bin/ffprobe \
@@ -174,8 +153,6 @@ COPY --from=build /src/apps/tv/dist tv/dist
 COPY --from=build /src/apps/web/.output/public web/.output/public
 COPY --from=engine /out/torsher-engine /usr/local/bin/torsher-engine
 COPY --from=engine /out/licenses /usr/share/licenses/torsher-engine
-COPY --from=rasterbar /out/torsher-engine-rasterbar /usr/local/bin/torsher-engine-rasterbar
-COPY --from=rasterbar /out/licenses /usr/share/licenses/torsher-engine-rasterbar
 COPY --from=build /src/LICENSE /src/THIRD_PARTY_LICENSES /usr/share/licenses/torsher/
 # Лицензии того, что вшито в бандлы витрины и панели, и зависимостей сервера
 COPY --from=build /src/apps/tv/dist/.vite/license.md /usr/share/licenses/torsher-tv/licenses.md

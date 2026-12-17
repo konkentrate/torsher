@@ -1,4 +1,8 @@
-# Optional libtorrent-rasterbar Engine: Specification
+# libtorrent-rasterbar Engine: Specification
+
+> **Fork status:** implemented as the only torrent engine. The optional selector
+> and the built-in anacrolix backend were removed; the sections below preserve
+> the design and parity notes from the original optional-backend work.
 
 ## Goal
 

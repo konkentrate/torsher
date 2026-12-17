@@ -1,8 +1,12 @@
-# Optional libtorrent-rasterbar Backend
+# libtorrent-rasterbar Torrent Engine
 
-Implement a selectable, genuine libtorrent-rasterbar engine alongside the current anacrolix engine. The end-user change should be only an engine selector in Torrent settings; all other Torsher behavior should remain the same. Do not impersonate another client or run a separate qBittorrent application.
+Torsher uses a genuine libtorrent-rasterbar engine. The fork later replaced the
+built-in anacrolix engine outright: libtorrent-rasterbar is the only backend,
+the engine selector and saved `engine` setting are gone, and the old anacrolix
+engine source has been removed. It does not impersonate another client or run a
+separate qBittorrent application.
 
-Status: core backend, selection and tests are done on `feature/libtorrent-rasterbar-backend`.
+Status: implemented and shipped as the only engine.
 The remaining parity gaps (move, library maintenance, magnet resolve, per-torrent
 connection limits, bind interface) are listed at the end and surfaced to the user.
 
@@ -15,7 +19,7 @@ connection limits, bind interface) are listed at the end and surfaced to the use
 - [x] Pin a supported Rasterbar version (2.0.16) and confirm amd64/arm64 build feasibility (static build; arm64 stage emulates the target arch) and license requirements (BSD-3-Clause COPYING shipped).
 
 ## 2. Backend and settings
-- [x] Add a backend setting (`engine`) with `anacrolix` as the unchanged default and `rasterbar` as an optional choice.
+- [x] Add a backend setting (`engine`) with `anacrolix` as the unchanged default and `rasterbar` as an optional choice; superseded: the fork now uses Rasterbar only and the selector is removed.
 - [x] Add the engine selector to Torrent settings; persist the choice, show restart-required state, and apply it through the existing safe engine restart flow.
 - [x] Select exactly one engine for a running Torsher instance; never silently fall back if the selected backend is unavailable.
 - [x] Keep existing installs, saved torrents, user settings, API behavior, and storage paths backward-compatible (no migration; defaults fill missing keys).

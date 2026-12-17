@@ -169,7 +169,7 @@ Torsher does not accept external pull requests. Questions and ideas are welcome 
 ### Prerequisites
 
 - Node.js 24 and pnpm (`corepack enable`)
-- Go 1.24+ for the torrent engine
+- Go 1.24+, a C++ toolchain and libtorrent-rasterbar 2.0.16 headers with its static library for the torrent engine (the `Containerfile` sets all of this up)
 - `ffmpeg` and `ffprobe` for audio and subtitle tracks and remuxing
 
 ### Install Dependencies
@@ -194,7 +194,7 @@ pnpm test
 pnpm dev
 ```
 
-It builds the torrent engine in `engine/` (Go, built on [anacrolix/torrent](https://github.com/anacrolix/torrent)) into the server data folder on start; without Go, the server starts without it. To build the engine separately:
+It builds the torrent engine in `engine/` (Go with a C++ bridge to libtorrent-rasterbar) into the server data folder on start; without Go or the native toolchain, the server starts without it. To build the engine separately:
 
 ```bash
 pnpm --filter @torsher/server engine:build
@@ -208,38 +208,31 @@ the ffmpeg 7 in the image before the first segment. With a newer ffmpeg you can
 turn it on with `HLS_TIMELINE_ALIGNMENT=1` after checking playback end to end;
 the server's own tests cover that path.
 
-### Optional libtorrent-rasterbar engine
+### Torrent engine
 
-Settings → Torrent → **Torrent engine** switches between the default built-in engine
-(anacrolix) and a genuine libtorrent-rasterbar engine. The choice applies after the
-normal engine restart; the selected binary is the only one started, and a missing
-binary shows the "engine isn't installed" state instead of falling back.
+Torsher uses a genuine libtorrent-rasterbar engine built from `engine/`. It
+announces with libtorrent's own peer ID and User-Agent, does not spoof another
+client, and private torrents are announced by libtorrent itself (no DHT, PEX,
+extra trackers or duplicate Torsher announcer).
 
-The Rasterbar engine announces with libtorrent's own peer ID and User-Agent. It does
-not spoof another client, and private torrents are announced by libtorrent itself
-(no DHT, PEX, extra trackers or duplicate Torsher announcer). Existing payload files
-and the saved session (selection, pause, seed preference, move markers) are shared
-with the built-in engine; switching triggers a normal libtorrent recheck.
-
-Building it needs a C++ toolchain plus libtorrent-rasterbar 2.0.16 headers and static
-library. The Docker image builds and bundles both engines and sets
-`ENGINE_RASTERBAR_PATH`; for a local build run:
+Building it needs a C++ toolchain plus libtorrent-rasterbar 2.0.16 headers and
+static library. `pnpm dev` builds the engine automatically when the toolchain is
+present; the `Containerfile` and `docker/rasterbar-dev.Dockerfile` also provide
+it. For a local build run:
 
 ```bash
-pnpm --filter @torsher/server engine:build   # also builds the Rasterbar binary when the toolchain is present
+pnpm --filter @torsher/server engine:build
 ```
 
-To use a prebuilt Rasterbar binary, set `ENGINE_RASTERBAR_PATH` in
-`apps/server/.env`; it defaults to `torsher-engine-rasterbar` next to `ENGINE_PATH`.
+To use a prebuilt binary instead, set `ENGINE_PATH` in `apps/server/.env`.
 
-Known differences of the Rasterbar engine: a storage move copies the payload with
-rollback/restart recovery and then rechecks it (libtorrent has no completion-preserving
-storage move); library maintenance is identity-pinned and journaled, with its unlink
-implementation available on Linux (other platforms fail closed with a visible error);
-magnet links resolve for public torrents (private torrents need a `.torrent` file);
-per-torrent connection limits are session-wide in libtorrent. `--bind-interface` is
-mapped to libtorrent's listen/outgoing interfaces. Roll back by selecting the built-in
-engine and restarting; saved torrents and payloads stay untouched.
+Known differences of the libtorrent-rasterbar engine: a storage move copies the
+payload with rollback/restart recovery and then rechecks it (libtorrent has no
+completion-preserving storage move); library maintenance is identity-pinned and
+journaled, with its unlink implementation available on Linux (other platforms
+fail closed with a visible error); magnet links resolve for public torrents
+(private torrents need a `.torrent` file); per-torrent connection limits are
+session-wide in libtorrent.
 
 ### Build
 

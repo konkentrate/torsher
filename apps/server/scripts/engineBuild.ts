@@ -1,10 +1,10 @@
 /**
- * Собирает торрент-движок из `torsher-app/engine` в каталог данных сервера.
- * Повторная сборка без изменений исходников берётся из кэша Go и занимает
- * секунду. Убирает бинарник и сессию прежнего движка, если они остались.
+ * Собирает торрент-движок (libtorrent-rasterbar) из `engine/` в каталог данных
+ * сервера. Повторная сборка без изменений исходников берётся из кэша Go и
+ * занимает секунду.
  *
- * `--optional` — запуск перед `pnpm dev`: без Go скрипт только предупреждает,
- * и сервер стартует без движка.
+ * `--optional` — запуск перед `pnpm dev`: без Go или тулчейна libtorrent
+ * скрипт только предупреждает, и сервер стартует без движка.
  */
 import { spawnSync } from 'node:child_process'
 import { mkdir, readdir, rm } from 'node:fs/promises'
@@ -52,34 +52,27 @@ for (const name of await readdir(engineDir)) {
     await rm(join(engineDir, name), { recursive: true, force: true })
 }
 
-const build = spawnSync('go', ['build', '-trimpath', '-o', target, '.'], {
-  cwd: ENGINE_SOURCE_DIR,
-  stdio: 'inherit',
-  env: { ...process.env, CGO_ENABLED: '0' },
-})
+const build = spawnSync(
+  'go',
+  [
+    'build',
+    '-trimpath',
+    '-buildvcs=false',
+    '-o',
+    target,
+    './cmd/torsher-engine',
+  ],
+  {
+    cwd: ENGINE_SOURCE_DIR,
+    stdio: 'inherit',
+    env: { ...process.env, CGO_ENABLED: '1' },
+  },
+)
 
-if (build.status !== 0)
-  fail('Не удалось собрать движок')
-
-console.log(`Движок собран: ${target}`)
-
-// Необязательный движок libtorrent-rasterbar: нужны C++-тулчейн и
-// libtorrent-rasterbar (заголовки и статическая библиотека). Без них сервер
-// запустится, а выбранный Rasterbar-движок честно покажет «не установлен».
-if (!config.engineRasterbarPath) {
-  const rasterbar = resolve(builtEnginePath('rasterbar'))
-  const buildRasterbar = spawnSync(
-    'go',
-    ['build', '-tags', 'rasterbar', '-trimpath', '-o', rasterbar, './cmd/torsher-engine-rasterbar'],
-    {
-      cwd: ENGINE_SOURCE_DIR,
-      stdio: 'inherit',
-      env: { ...process.env, CGO_ENABLED: '1' },
-    },
+if (build.status !== 0) {
+  fail(
+    'Не удалось собрать движок: нужны C++-тулчейн и libtorrent-rasterbar 2.0.16 (заголовки и статическая библиотека)',
   )
-
-  if (buildRasterbar.status === 0)
-    console.log(`Движок libtorrent-rasterbar собран: ${rasterbar}`)
-  else
-    console.warn('libtorrent-rasterbar не собран: нужны C++-тулчейн и libtorrent-rasterbar')
 }
+
+console.log(`Движок libtorrent-rasterbar собран: ${target}`)

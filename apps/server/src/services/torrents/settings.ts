@@ -7,9 +7,6 @@ import { getSetting, setSetting } from '../settings/index.ts'
 
 export const encryptionModes = ['prefer', 'require'] as const
 
-/** Библиотека, которая скачивает, раздаёт и объявляет раздачи */
-export const engineBackends = ['anacrolix', 'rasterbar'] as const
-
 export interface TorrentSettings {
   /** Байт/с, 0 — без лимита. Только загрузки: просмотр лимит не учитывает */
   downloadLimit: number
@@ -30,7 +27,6 @@ export interface TorrentSettings {
   pex: boolean
   encryption: (typeof encryptionModes)[number]
   bindInterface: string
-  engine: (typeof engineBackends)[number]
 }
 
 export type TorrentSettingKey = keyof TorrentSettings
@@ -43,7 +39,6 @@ export const restartKeys = [
   'pex',
   'encryption',
   'bindInterface',
-  'engine',
 ] as const satisfies TorrentSettingKey[]
 
 const SETTINGS_KEY = 'torrent'
@@ -88,13 +83,21 @@ export function defaultTorrentSettings(): TorrentSettings {
     dht: true,
     pex: true,
     encryption: 'prefer',
-    engine: 'anacrolix',
     bindInterface: config.engineBindInterface ?? '',
   }
 }
 
 function savedSettings() {
-  return getSetting<Partial<TorrentSettings>>(SETTINGS_KEY) ?? {}
+  const saved = getSetting<Partial<TorrentSettings> & { engine?: unknown }>(
+    SETTINGS_KEY,
+  )
+
+  if (!saved)
+    return {}
+
+  // Старое поле выбора движка больше не действует: движок один
+  const { engine: _legacyEngine, ...rest } = saved
+  return rest
 }
 
 export function getTorrentSettings(): TorrentSettings {

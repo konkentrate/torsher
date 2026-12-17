@@ -1,5 +1,3 @@
-//go:build rasterbar
-
 package rasterbar
 
 import (
@@ -20,8 +18,8 @@ import (
 
 const partFileSuffix = ".part"
 
-// savedTorrent is the on-disk session record shared with the anacrolix engine:
-// switching engines must keep selection, pause, seeding and move markers.
+// savedTorrent is the on-disk session record: it keeps selection, pause,
+// seeding and move markers across restarts and upgrades.
 type savedTorrent struct {
 	GuardedPaths       []string `json:"guardedPaths,omitempty"`
 	GuardedOperationID string   `json:"guardedOperationId,omitempty"`

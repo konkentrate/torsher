@@ -1,5 +1,3 @@
-//go:build rasterbar
-
 package rasterbar
 
 import (
@@ -162,20 +160,22 @@ type torrent struct {
 }
 
 type api struct {
-	downloads   string
-	token       string
-	sess        *Session
-	store       *sessionStore
-	logger      *slog.Logger
-	mu          sync.Mutex
-	torrents    []*torrent
-	byHash      map[metainfo.Hash]*torrent
-	moves       map[metainfo.Hash]*moveJob
-	maintenance *maintenanceStore
-	limits      liveSettings
-	restored    atomic.Bool
-	exit        func(int)
-	now         func() time.Time
+	downloads      string
+	token          string
+	sess           *Session
+	store          *sessionStore
+	logger         *slog.Logger
+	mu             sync.Mutex
+	torrents       []*torrent
+	byHash         map[metainfo.Hash]*torrent
+	moves          map[metainfo.Hash]*moveJob
+	maintenance    *maintenanceStore
+	limits         liveSettings
+	restored       atomic.Bool
+	network        http.HandlerFunc
+	networkOffline bool
+	exit           func(int)
+	now            func() time.Time
 }
 
 func newAPI(sess *Session, store *sessionStore, downloads string, limits liveSettings, logger *slog.Logger) *api {
@@ -216,17 +216,11 @@ func (a *api) routes() http.Handler {
 	mux.HandleFunc("POST /torrents/{hash}/move", a.startMove)
 	mux.HandleFunc("GET /torrents/{hash}/move", a.moveStatus)
 	mux.HandleFunc("POST /torrents/resolve", a.resolve)
+	if a.network != nil {
+		mux.HandleFunc("GET /network", a.network)
+	}
 	a.maintenanceRoutes(mux)
 	return mux
-}
-
-// Backend-only gaps answer with a distinct kind so the server reports them
-// instead of pretending the operation succeeded.
-func notSupported(operation string) http.HandlerFunc {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		writeError(w, http.StatusNotImplemented, "backend_not_supported",
-			fmt.Errorf("%s is not available with the libtorrent-rasterbar engine yet", operation))
-	}
 }
 
 func (a *api) inspect(w http.ResponseWriter, r *http.Request) {
@@ -252,6 +246,10 @@ func (a *api) resolve(w http.ResponseWriter, r *http.Request) {
 	magnet := strings.TrimSpace(string(body))
 	if magnet == "" {
 		writeError(w, http.StatusBadRequest, "invalid_magnet", errors.New("empty magnet"))
+		return
+	}
+	if a.networkOffline {
+		writeError(w, http.StatusGatewayTimeout, "timeout", errors.New("no peers sent the torrent metadata"))
 		return
 	}
 	timeout := 5 * time.Minute
@@ -440,7 +438,8 @@ func (a *api) newTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir strin
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	id, err := a.sess.Add(metaBytes(meta), dir, nil, nil, nil, policy.paused(), policy.Private || privateInfo(meta))
+	paused := policy.paused() || a.networkOffline
+	id, err := a.sess.Add(metaBytes(meta), dir, nil, nil, nil, paused, policy.Private || privateInfo(meta))
 	if err != nil {
 		return nil, err
 	}
@@ -453,7 +452,7 @@ func (a *api) newTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir strin
 		files:         filesOf(dir, info),
 		saved:         policy,
 		private:       privateInfo(meta),
-		pausedApplied: policy.paused(),
+		pausedApplied: paused,
 	}
 	if entry.private {
 		a.sess.KeepPrimaryTracker(entry.id)
@@ -466,6 +465,11 @@ func (a *api) newTorrent(meta *metainfo.MetaInfo, info *metainfo.Info, dir strin
 }
 
 func (a *api) applyPolicy(t *torrent) {
+	if a.networkOffline {
+		a.setQueued(t, false)
+		a.pauseHandle(t)
+		return
+	}
 	if t.saved.paused() {
 		a.setQueued(t, false)
 		a.pauseHandle(t)

@@ -1,5 +1,3 @@
-//go:build rasterbar
-
 package rasterbar
 
 import (

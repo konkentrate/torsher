@@ -1,5 +1,3 @@
-//go:build rasterbar
-
 package rasterbar
 
 import (
@@ -14,49 +12,33 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
 
-// interfaceAddresses returns the unicast addresses of a network interface;
-// libtorrent needs concrete addresses, not an interface name.
-func interfaceAddresses(name string) ([]string, error) {
-	iface, err := net.InterfaceByName(name)
-	if err != nil {
-		return nil, err
+// bindListenAddress returns libtorrent's listen_interfaces string for the
+// bound interface: one concrete address per family, with the peer port.
+func bindListenAddress(device guardedInterface, port int) string {
+	listen := make([]string, 0, 2)
+	if device.IPv4.IsValid() {
+		listen = append(listen, fmt.Sprintf("%s:%d", device.IPv4.String(), port))
 	}
-	addrs, err := iface.Addrs()
-	if err != nil {
-		return nil, err
-	}
-	var v4, v6 []string
-	for _, addr := range addrs {
-		ip, _, err := net.ParseCIDR(addr.String())
-		if err != nil || ip.IsLinkLocalUnicast() {
-			continue
-		}
-		if ip.To4() != nil {
-			v4 = append(v4, ip.String())
-		} else {
-			v6 = append(v6, ip.String())
-		}
-	}
-	if len(v4)+len(v6) == 0 {
-		return nil, errors.New("interface has no usable addresses")
-	}
-	return append(v4, v6...), nil
-}
-
-func bindListenAddress(addresses []string, port int) string {
-	listen := make([]string, 0, len(addresses))
-	for _, address := range addresses {
-		if strings.Contains(address, ":") {
-			listen = append(listen, fmt.Sprintf("[%s]:%d", address, port))
-		} else {
-			listen = append(listen, fmt.Sprintf("%s:%d", address, port))
-		}
+	if device.IPv6.IsValid() {
+		listen = append(listen, fmt.Sprintf("[%s]:%d", device.IPv6.String(), port))
 	}
 	return strings.Join(listen, ",")
+}
+
+func bindOutgoingAddresses(device guardedInterface) string {
+	outgoing := make([]string, 0, 2)
+	if device.IPv4.IsValid() {
+		outgoing = append(outgoing, device.IPv4.String())
+	}
+	if device.IPv6.IsValid() {
+		outgoing = append(outgoing, device.IPv6.String())
+	}
+	return strings.Join(outgoing, ",")
 }
 
 type options struct {
@@ -70,8 +52,7 @@ type options struct {
 	live          liveSettings
 }
 
-// Main runs the libtorrent-rasterbar engine behind the same loopback HTTP API
-// as the built-in anacrolix engine.
+// Main runs the libtorrent-rasterbar engine behind Torsher's loopback HTTP API.
 func Main() {
 	opts := options{seed: true, dht: true, pex: true, encryption: "prefer", live: liveSettings{ConnsPerTorrent: 50}}
 
@@ -90,10 +71,8 @@ func Main() {
 	flag.IntVar(&opts.live.ConnsTotal, "conns-total", 0, "total peer connections (0 — unlimited)")
 	flag.IntVar(&opts.live.ActiveDownloads, "active-downloads", 0, "torrents downloading at once (0 — no queue)")
 	flag.StringVar(&opts.bindInterface, "bind-interface", "", "network interface for torrent traffic")
-	// Accepted for CLI compatibility with the built-in engine; the network
-	// guard helper is not started by this binary.
-	_ = flag.Bool("network-guard", false, "unused")
-	_ = flag.Uint("guard-uid", 1000, "unused")
+	guard := flag.Bool("network-guard", false, "install interface binding rules on request")
+	guardUID := flag.Uint("guard-uid", 1000, "UID of the engine process allowed to use the network helper")
 	flag.Parse()
 
 	opts.dht = !*noDHT
@@ -101,58 +80,152 @@ func Main() {
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
-	if err := os.MkdirAll(*downloads, 0o755); err != nil {
-		logger.Error("downloads directory", "err", err)
+	if *guard {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if uint64(*guardUID) > uint64(^uint32(0)) {
+			logger.Error("invalid network helper UID")
+			os.Exit(2)
+		}
+		if err := serveNetworkGuard(ctx, guardSocketPath(), uint32(*guardUID)); err != nil {
+			logger.Error("network helper stopped", "err", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if err := opts.validate(); err != nil {
+		logger.Error("invalid options", "err", err)
+		os.Exit(2)
+	}
+
+	if err := run(*listen, *downloads, *dataDir, opts, logger); err != nil {
+		if errors.Is(err, errNetworkChanged) {
+			os.Exit(12)
+		}
+		logger.Error("engine stopped", "err", err)
 		os.Exit(1)
 	}
-	store, err := newSessionStore(filepath.Join(*dataDir, "torrents"))
+}
+
+func (o options) validate() error {
+	if o.encryption != "prefer" && o.encryption != "require" {
+		return fmt.Errorf("unknown encryption %q", o.encryption)
+	}
+	return o.live.validate()
+}
+
+func run(listen, downloads, dataDir string, opts options, logger *slog.Logger) error {
+	if err := os.MkdirAll(downloads, 0o755); err != nil {
+		logger.Error("downloads directory", "err", err)
+		return err
+	}
+	store, err := newSessionStore(filepath.Join(dataDir, "torrents"))
 	if err != nil {
 		logger.Error("engine state", "err", err)
-		os.Exit(1)
+		return err
 	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	state := guardResponse{Status: "unbound"}
+	offline := false
+	if opts.bindInterface != "" {
+		state = authorizeBinding(ctx, opts.bindInterface)
+		if state.Status != "bound" {
+			offline = true
+		}
+	}
+
 	// Both families: an IPv4-only listen socket cannot route IPv6 tracker and
 	// peer endpoints, which makes libtorrent skip those announces entirely.
 	listenAddr := fmt.Sprintf("0.0.0.0:%d,[::]:%d", opts.peerPort, opts.peerPort)
 	outgoing := ""
 	if opts.bindInterface != "" {
-		addresses, err := interfaceAddresses(opts.bindInterface)
-		if err != nil {
-			logger.Error("bind interface", "interface", opts.bindInterface, "err", err)
-			os.Exit(1)
+		if state.Status == "bound" {
+			listenAddr = bindListenAddress(state.Device, opts.peerPort)
+			outgoing = bindOutgoingAddresses(state.Device)
+		} else {
+			listenAddr = "127.0.0.1:0"
 		}
-		listenAddr = bindListenAddress(addresses, opts.peerPort)
-		outgoing = strings.Join(addresses, ",")
 	}
-	sess, err := Open(Options{
-		Listen: listenAddr, Outgoing: outgoing, DHT: opts.dht, PEX: opts.pex, LSD: false, UPnP: opts.upnp,
-		Encryption: opts.encryption, DownloadLimit: opts.live.DownloadLimit,
-		UploadLimit: opts.live.UploadLimit, ConnsLimit: opts.live.ConnsTotal,
-	})
+
+	sessionOptions := Options{
+		Listen: listenAddr, Outgoing: outgoing,
+		DHT: opts.dht && !offline, PEX: opts.pex && !offline, LSD: false,
+		UPnP: opts.upnp && !offline, Encryption: opts.encryption,
+		DownloadLimit: opts.live.DownloadLimit, UploadLimit: opts.live.UploadLimit,
+		ConnsLimit: opts.live.ConnsTotal,
+	}
+	sess, err := Open(sessionOptions)
+	if err != nil && !offline && opts.bindInterface != "" {
+		// Binding could not be opened: stay offline until the helper and
+		// interface are available and the supervisor restarts the engine.
+		offline = true
+		state.Status = bindFailureStatus(err)
+		sessionOptions.Listen = "127.0.0.1:0"
+		sessionOptions.Outgoing = ""
+		sessionOptions.DHT = false
+		sessionOptions.PEX = false
+		sessionOptions.UPnP = false
+		sess, err = Open(sessionOptions)
+	}
 	if err != nil {
 		logger.Error("start libtorrent", "err", err)
-		os.Exit(1)
+		return err
 	}
 	defer sess.Close()
 
-	engine := newAPI(sess, store, *downloads, opts.live, logger)
+	engine := newAPI(sess, store, downloads, opts.live, logger)
+	engine.network = networkHandler(opts.bindInterface, state)
+	engine.networkOffline = offline
 	engine.restore()
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	engine.start(ctx, 5*time.Second)
 
+	dhtEnabled := opts.dht && !offline
+	upnpEnabled := opts.upnp && !offline
+	peerPort := sess.ListenPort()
+	logger.Info("engine network configured", "event", "engine.network", "peerPort", peerPort,
+		"dht", dhtEnabled, "pex", opts.pex && !offline, "upnp", upnpEnabled,
+		"encryption", opts.encryption, "connsPerTorrent", opts.live.ConnsPerTorrent,
+		"connsTotal", opts.live.ConnsTotal)
+
+	var changed atomic.Bool
+	if opts.bindInterface != "" && !offline {
+		go func() {
+			ticker := time.NewTicker(networkPollInterval)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					device, status := interfaceForBinding(opts.bindInterface)
+					if status != "bound" || device != state.Device {
+						changed.Store(true)
+						stop()
+						return
+					}
+				}
+			}
+		}()
+	}
+
 	server := &http.Server{
-		Addr:              *listen,
+		Addr:              listen,
 		Handler:           engine.routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	ln, err := net.Listen("tcp", *listen)
+	ln, err := net.Listen("tcp", listen)
 	if err != nil {
 		logger.Error("listen", "err", err)
-		os.Exit(1)
+		return err
 	}
 	logger.Info("libtorrent-rasterbar engine listening", "addr", ln.Addr().String())
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
@@ -160,6 +233,13 @@ func Main() {
 	}()
 	if err := server.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Error("engine stopped", "err", err)
-		os.Exit(1)
+		return err
 	}
+	if ctx.Err() != nil {
+		<-shutdownDone
+	}
+	if changed.Load() {
+		return errNetworkChanged
+	}
+	return nil
 }

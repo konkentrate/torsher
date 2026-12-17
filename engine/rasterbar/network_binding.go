@@ -1,4 +1,4 @@
-package main
+package rasterbar
 
 import (
 	"context"
@@ -12,8 +12,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-
-	"github.com/anacrolix/torrent"
 )
 
 const (
@@ -158,26 +156,6 @@ func authorizeBinding(ctx context.Context, name string) guardResponse {
 	return reply
 }
 
-func makeClientOffline(cfg *torrent.ClientConfig) {
-	cfg.DisableTCP = true
-	cfg.DisableUTP = true
-	cfg.NoDHT = true
-	cfg.DisableTrackers = true
-	cfg.DisableWebtorrent = true
-	cfg.DisableWebseeds = true
-	cfg.NoDefaultPortForwarding = true
-	cfg.AcceptPeerConnections = false
-	cfg.DialForPeerConns = false
-	cfg.WebTransport = offlineTransport{}
-	cfg.MetainfoSourcesClient = &http.Client{Transport: offlineTransport{}}
-}
-
-type offlineTransport struct{}
-
-func (offlineTransport) RoundTrip(*http.Request) (*http.Response, error) {
-	return nil, net.ErrClosed
-}
-
 func statusAddress(ip netip.Addr) *string {
 	if !ip.IsValid() {
 		return nil
@@ -197,4 +175,26 @@ func bindFailureStatus(err error) string {
 		return "permission_denied"
 	}
 	return "changed"
+}
+
+// Fetching a snapshot in offline mode can install the next generation's
+// firewall rules, but only a fresh client can open its transports.
+func networkHandler(iface string, init guardResponse) http.HandlerFunc {
+	return func(w http.ResponseWriter, req *http.Request) {
+		reply := networkBinding{
+			BindInterface: iface, Status: init.Status, Interfaces: listNetworkInterfaces(),
+		}
+		if init.Status == "bound" {
+			reply.BoundIPv4 = statusAddress(init.Device.IPv4)
+			reply.BoundIPv6 = statusAddress(init.Device.IPv6)
+		}
+		if iface != "" && init.Status != "bound" {
+			current := authorizeBinding(req.Context(), iface)
+			reply.Recoverable = current.Status == "bound" && init.Status != "unsupported"
+			if current.Status != "bound" {
+				reply.Status = current.Status
+			}
+		}
+		writeJSON(w, http.StatusOK, reply)
+	}
 }
