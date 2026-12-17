@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0-kon.2 (2026-12-17)
+
+### Bug Fixes
+
+- **web:** scale typography for phone screens ([75fe5d4](https://github.com/torsher-app/torsher/commit/75fe5d4fb4dfd7f646e76cee0da87b192697a265))
+
 ## 1.11.0-kon.1 (2026-12-17)
 
 ### Features
