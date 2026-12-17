@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.11.0-kon.1 (2026-12-17)
+
+### Features
+
+- **web:** make panel usable on phone portrait and landscape ([90f1054](https://github.com/torsher-app/torsher/commit/90f1054489b4ff43b4fc9d0c7d3046c4828337e6))
+- **engine:** replace built-in engine with libtorrent-rasterbar ([8a7abec](https://github.com/torsher-app/torsher/commit/8a7abec0511d92ced387e7add5064b2c7152f958))
+- **web:** improve download card file selection and layout (#290) ([d4f0855](https://github.com/torsher-app/torsher/commit/d4f085543fd90fe1a5071435e15f3ea65c5bcad0))
+- **i18n:** add Simplified Chinese locale (#285) ([8a119c4](https://github.com/torsher-app/torsher/commit/8a119c47ad583a464979d87e4aad9137dac8fdcf))
+- **tv:** support watch together on Android TV and webOS (#288) ([91e911f](https://github.com/torsher-app/torsher/commit/91e911fce5b3ce289977f4eb8bbea879182459e2))
+- **follow:** support anime episode numbering (#286) ([0d00e25](https://github.com/torsher-app/torsher/commit/0d00e25fd49d93f02bd43e94b51b0d0cfd23e510))
+
+### Bug Fixes
+
+- **server:** stop ffmpeg frame leak and align fps rounding (#292) ([e911987](https://github.com/torsher-app/torsher/commit/e9119873be6e8c4b49a332f7605729faef798ece))
+- **engine:** translate file positions into torrent pieces ([9cb2609](https://github.com/torsher-app/torsher/commit/9cb2609d18234d64de70301dd016371d923e6d22))
+- **ui:** resolve showcase focus/layout, panel dialogs, and i18n issues (#289) ([7a6ee53](https://github.com/torsher-app/torsher/commit/7a6ee530e55960908b8f0fcf7cc9a45570ada2f5))
+
+### Other
+
+- **fork:** restart versioning at 1.11.0-kon.1 ([e91f56a](https://github.com/torsher-app/torsher/commit/e91f56a6df890ab71a31445ef5edc9a43a53062a))
+- upstream main ([2ab448c](https://github.com/torsher-app/torsher/commit/2ab448c820787d206ae5446e71f91e4c8a28b7f7))
+- **fork:** version releases as <upstream>-kon.<n> ([f4dde1a](https://github.com/torsher-app/torsher/commit/f4dde1ae734e6fac498a29fdf2bed5bcdeb299a3))
+- **release:** v1.16.0-kon ([17cd6c8](https://github.com/torsher-app/torsher/commit/17cd6c866456ffca493088388481c5f62a6e8a05))
+- upstream main ([8baa4de](https://github.com/torsher-app/torsher/commit/8baa4de315250f91bcb869091be7047ded054579))
+- **release:** v1.11.0 ([5723fd1](https://github.com/torsher-app/torsher/commit/5723fd1e58d5acc8b1c2a9453563b885400147ff))
+
 ## 1.16.0-kon (2026-12-10)
 
 ### Features
