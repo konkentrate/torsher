@@ -1,6 +1,7 @@
 import '@torsher/tokens/tokens.css'
 import './styles/fonts.css'
 import './styles/app.css'
+import './styles/phone.css'
 import { createApp, watch } from 'vue'
 import { onProfileRequired, onSessionExpired } from './api.ts'
 import {

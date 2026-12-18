@@ -1,0 +1,750 @@
+/*
+ * Phone layout for the TV showcase. The TV UI is authored on a 1920×1080
+ * grid and scales by --u = 100vw / 1920, which makes text ~5px on a phone.
+ * For narrow portrait screens and short landscape screens we scale from a
+ * 720-unit phone layout instead, and collapse the few multi-column screens
+ * into one scrollable column while keeping the same components and styling.
+ */
+
+@media (max-width: 767px), (max-height: 500px) {
+  :root {
+    --safe-x: calc(var(--u) * 36);
+    --safe-y: calc(var(--u) * 40);
+    --content-x: calc(var(--u) * 112);
+    --rail-width: calc(var(--u) * 104);
+    --poster-width: calc(var(--u) * 210);
+    --font-size-xl: calc(var(--u) * 52);
+    --font-size-l: calc(var(--u) * 36);
+    --font-size-m: calc(var(--u) * 30);
+    --font-size-s: calc(var(--u) * 26);
+    --focus-ring-gap: calc(var(--u) * 20);
+    --action-caption-room: calc(var(--u) * 44);
+  }
+
+  /* Compact rail: icons stay reachable in one column and scroll on short screens */
+  #app .rail {
+    width: calc(var(--u) * 360);
+  }
+
+  #app .rail__items {
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .rail__items::-webkit-scrollbar {
+    display: none;
+  }
+
+  #app .rail--open .rail__items {
+    width: calc(var(--u) * 360);
+  }
+
+  #app .rail__brand {
+    margin-bottom: calc(var(--u) * 18);
+  }
+
+  #app .screen-back {
+    top: calc(var(--safe-y) - var(--u) * 4);
+    left: calc(var(--u) * 18);
+    width: calc(var(--u) * 76);
+    height: calc(var(--u) * 76);
+    font-size: calc(var(--u) * 34);
+  }
+
+  /* Remote hints are noise on a touch screen */
+  #app .key-hint {
+    display: none !important;
+  }
+
+  /* Long button rows wrap instead of squeezing everything into icons */
+  #app .button-row__fit {
+    flex-wrap: wrap;
+    overflow: visible;
+    pointer-events: auto;
+  }
+
+  #app .button-row__fit > * {
+    max-width: 100%;
+    margin-bottom: calc(var(--u) * 10);
+  }
+
+  #app .action-button {
+    max-width: 100%;
+  }
+
+  #app .action,
+  #app .chip {
+    height: calc(var(--u) * 72);
+    font-size: var(--font-size-s);
+  }
+
+  /* Panels become nearly full-width sheets */
+  #app .options__panel,
+  #app .side-panel__panel,
+  #app .panel__body {
+    width: calc(var(--u) * 760);
+    max-width: 90vw;
+    padding-left: calc(var(--u) * 40);
+  }
+
+  /* Connect screen: guide and code card stack */
+  #app .connect {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    display: flex;
+    min-height: 100vh;
+    overflow-y: auto;
+    padding: var(--safe-y) var(--safe-x) var(--safe-y) var(--content-x);
+  }
+
+  #app .connect__brand {
+    height: auto;
+    margin-bottom: calc(var(--u) * 28);
+  }
+
+  #app .connect__body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding-left: 0;
+  }
+
+  #app .connect__guide {
+    width: auto;
+  }
+
+  #app .connect__title {
+    margin-bottom: var(--space-3);
+  }
+
+  #app .connect__steps {
+    margin-bottom: var(--space-4);
+  }
+
+  #app .connect__step {
+    font-size: var(--font-size-m);
+  }
+
+  #app .connect__address {
+    font-size: var(--font-size-m);
+    word-break: break-word;
+  }
+
+  #app .connect__card {
+    width: 100%;
+    height: auto;
+    min-height: calc(var(--u) * 420);
+    margin: calc(var(--u) * 28) 0 0;
+    padding: var(--space-4);
+  }
+
+  #app .connect__code {
+    font-size: calc(var(--u) * 132);
+  }
+
+  /* Profiles: a readable grid instead of a single scaled row */
+  #app .profiles {
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding-top: calc(var(--safe-y) + var(--u) * 40);
+  }
+
+  #app .profiles__grid {
+    grid-template-columns: repeat(auto-fit, calc(var(--u) * 200));
+    width: 100%;
+    max-width: calc(var(--u) * 660);
+    grid-gap: calc(var(--u) * 20);
+    justify-content: center;
+  }
+
+  /* Home: readable hero and rows, touch scrolling */
+  #app .home__hero {
+    top: calc(var(--u) * 54);
+    right: var(--safe-x);
+  }
+
+  #app .home .hero {
+    width: auto;
+  }
+
+  #app .hero__heading {
+    margin-bottom: calc(var(--u) * 14);
+  }
+
+  #app .hero__title,
+  #app .hero--compact .hero__title {
+    font-size: calc(var(--u) * 44);
+    line-height: 1.08;
+  }
+
+  #app .hero--compact .hero__logo {
+    width: auto;
+    max-width: 100%;
+    height: calc(var(--u) * 92);
+  }
+
+  #app .hero__meta {
+    max-width: 100%;
+    margin-bottom: calc(var(--u) * 12);
+    white-space: normal;
+  }
+
+  #app .hero__overview {
+    max-width: 100%;
+    font-size: var(--font-size-s);
+  }
+
+  #app .hero__keys,
+  #app .home__footer,
+  #app .home__catalog-note {
+    display: none;
+  }
+
+  #app .home__rows {
+    top: calc(var(--u) * 300);
+  }
+
+  #app .home__rows--native {
+    padding-bottom: var(--safe-y);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .row__clip--native {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .home__rows .row {
+    margin-bottom: calc(var(--u) * 34);
+  }
+
+  #app .home__rows .poster-card,
+  #app .home__rows .poster-skeleton {
+    width: calc(var(--u) * 210);
+  }
+
+  #app .home__rows .continue-card,
+  #app .home__rows .top-card {
+    width: calc(var(--u) * 380);
+  }
+
+  #app .home__rows .new-episode {
+    width: calc(var(--u) * 400);
+  }
+
+  /* Catalog: 2/4 columns and a native scrolling grid */
+  #app .catalog__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column-gap: calc(var(--u) * 18);
+    padding: calc(var(--u) * 16) var(--safe-x) calc(var(--u) * 18) 0;
+  }
+
+  #app .catalog__row > *,
+  #app .catalog__row .poster-card,
+  #app .catalog__row .poster-skeleton {
+    width: 100%;
+  }
+
+  #app .catalog__area {
+    padding-bottom: var(--safe-y);
+  }
+
+  #app .catalog__more {
+    flex-wrap: wrap;
+    padding-right: var(--safe-x);
+  }
+
+  #app .catalog__chips-view--native,
+  #app .mine-header__filters--native {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Search: input/recent block followed by scrolling results */
+  #app .search {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .search__left {
+    position: static;
+    width: auto;
+    padding: var(--safe-y) var(--safe-x) 0 var(--content-x);
+  }
+
+  #app .search__right,
+  #app .search__right--native {
+    position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    padding: calc(var(--u) * 26) var(--safe-x) var(--safe-y)
+      var(--content-x);
+    overflow: visible;
+  }
+
+  #app .search__right .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-gap: calc(var(--u) * 16);
+  }
+
+  #app .search__right .grid > *,
+  #app .search__right .poster-card,
+  #app .search__right .poster-skeleton,
+  #app .search__right .person-card {
+    width: 100%;
+  }
+
+  #app .search__note,
+  #app .search__query-note {
+    font-size: var(--font-size-s);
+  }
+
+  #app .search__label,
+  #app .mine__label {
+    font-size: var(--font-size-s);
+  }
+
+  #app .recent,
+  #app .mine__section {
+    height: calc(var(--u) * 76);
+    font-size: var(--font-size-m);
+  }
+
+  /* Mine: vertical sections header followed by scrolling grid */
+  #app .mine {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .mine__left {
+    position: static;
+    width: auto;
+    padding: calc(var(--safe-y) - var(--u) * 4) var(--safe-x) 0
+      var(--content-x);
+  }
+
+  #app .mine__heading {
+    margin-bottom: var(--space-2);
+  }
+
+  #app .mine__sections-frame {
+    flex: none;
+    height: auto;
+  }
+
+  #app .mine__sections {
+    height: auto;
+    max-height: calc(var(--u) * 420);
+    padding: calc(var(--u) * 8) 0 var(--safe-y);
+    overflow-y: auto;
+  }
+
+  #app .mine__right {
+    position: static;
+    padding: calc(var(--space-2)) var(--safe-x) var(--safe-y)
+      var(--content-x);
+  }
+
+  #app .mine-section {
+    position: static;
+  }
+
+  #app .mine-header {
+    position: static;
+    margin-bottom: calc(var(--u) * 20);
+  }
+
+  #app .mine__viewport {
+    position: static;
+    margin: 0;
+    overflow: visible;
+  }
+
+  #app .mine__column,
+  #app .mine__column--native {
+    position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    padding: 0 0 var(--safe-y);
+    overflow: visible;
+  }
+
+  /* Touch scrolling is the page's scroll now: offset no longer transforms */
+  #app .mine__column {
+    transform: none !important;
+  }
+
+  #app .mine__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-gap: calc(var(--u) * 16);
+  }
+
+  #app .mine__grid > *,
+  #app .mine__grid .poster-card,
+  #app .mine__grid .poster-skeleton,
+  #app .mine__grid .continue-card {
+    width: 100%;
+  }
+
+  #app .mine__grid--continue {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #app .mine-personal {
+    position: relative;
+    right: auto;
+    left: auto;
+    min-height: 60vh;
+  }
+
+  /* Title: natural flow instead of fixed 1080p block coordinates */
+  #app .title {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .title__stack {
+    position: static;
+    padding-bottom: var(--safe-y);
+    transform: none !important;
+  }
+
+  #app .title__head {
+    height: auto;
+    padding: calc(var(--u) * 140) var(--safe-x) calc(var(--u) * 20)
+      var(--content-x);
+  }
+
+  #app .title__info {
+    position: static;
+    width: auto;
+  }
+
+  #app .title__name {
+    margin-bottom: calc(var(--u) * 18);
+    font-size: calc(var(--u) * 44);
+  }
+
+  #app .title__logo {
+    width: auto;
+    max-width: 100%;
+    height: calc(var(--u) * 120);
+  }
+
+  #app .title__meta-row {
+    max-width: 100%;
+    margin-bottom: calc(var(--u) * 18);
+    white-space: normal;
+  }
+
+  #app .title__overview,
+  #app .title__overview-button {
+    max-width: 100%;
+  }
+
+  #app .title__actions {
+    position: static;
+    margin-top: calc(var(--u) * 24);
+  }
+
+  #app .title__follow-status,
+  #app .title__peek {
+    position: static;
+    max-width: 100%;
+    height: auto;
+    margin: calc(var(--u) * 14) 0 0;
+    white-space: normal;
+  }
+
+  #app .block__inner,
+  #app .title__franchise-line {
+    padding-right: var(--safe-x);
+    padding-left: var(--content-x);
+  }
+
+  #app .title .content-row,
+  #app .person .content-row {
+    margin-bottom: calc(var(--u) * 30);
+  }
+
+  /* Person: photo and details stack in one column */
+  #app .person {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .person__stack {
+    position: static;
+    padding-bottom: var(--safe-y);
+    transform: none !important;
+  }
+
+  #app .person__head {
+    display: block;
+    height: auto;
+    padding: calc(var(--u) * 140) var(--safe-x) calc(var(--u) * 20)
+      var(--content-x);
+  }
+
+  #app .person__photo {
+    width: calc(var(--u) * 280);
+    height: calc(var(--u) * 420);
+    max-width: 100%;
+    margin: 0 0 calc(var(--u) * 24);
+  }
+
+  #app .person__info {
+    height: auto;
+    max-width: 100%;
+  }
+
+  #app .person__name {
+    font-size: calc(var(--u) * 48);
+    white-space: normal;
+  }
+
+  #app .person__line {
+    white-space: normal;
+  }
+
+  #app .person__actions {
+    position: static;
+    margin-top: calc(var(--u) * 20);
+  }
+
+  #app .person__bio {
+    max-width: 100%;
+  }
+
+  #app .person__credit {
+    padding-right: var(--safe-x);
+    padding-left: var(--content-x);
+  }
+
+  /* Sources: scroll the whole page, title block then source list */
+  #app .sources {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .sources__backdrop,
+  #app .sources__shade {
+    position: fixed;
+  }
+
+  #app .sources__card {
+    position: static;
+    width: auto;
+    padding: calc(var(--u) * 140) var(--safe-x) 0 var(--content-x);
+  }
+
+  #app .sources__poster {
+    width: calc(var(--u) * 200);
+    margin-bottom: calc(var(--u) * 16);
+  }
+
+  #app .sources__main {
+    position: static;
+    padding: calc(var(--u) * 28) var(--safe-x) var(--safe-y)
+      var(--content-x);
+  }
+
+  #app .sources__list {
+    flex: none;
+    margin: 0;
+    padding: calc(var(--u) * 12) 0 var(--safe-y);
+    overflow: visible;
+  }
+
+  #app .sources__controls {
+    flex-wrap: wrap;
+  }
+
+  #app .sources__controls .chip {
+    margin-bottom: calc(var(--u) * 10);
+  }
+
+  /* Files: normal page flow with compact 16:9 previews */
+  #app .files {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .files__backdrop,
+  #app .files__shade {
+    position: fixed;
+  }
+
+  #app .files__main {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    min-height: 100vh;
+    padding: calc(var(--u) * 120) var(--safe-x) var(--safe-y)
+      var(--content-x);
+  }
+
+  #app .files__list {
+    flex: none;
+    margin: 0;
+    padding: calc(var(--u) * 12) 0 var(--safe-y);
+    overflow: visible;
+  }
+
+  #app .files__actions {
+    height: auto;
+    margin-top: calc(var(--u) * 14);
+  }
+
+  #app .file {
+    align-items: flex-start;
+    padding: calc(var(--u) * 14);
+  }
+
+  #app .file__frame {
+    width: calc(var(--u) * 180);
+    height: calc(var(--u) * 101);
+    margin-right: calc(var(--u) * 16);
+  }
+
+  #app .file__side {
+    width: auto;
+    max-width: 38%;
+    margin-left: auto;
+  }
+
+  #app .file__name {
+    white-space: normal;
+  }
+
+  #app .files__season {
+    margin-left: 0;
+  }
+
+  /* Home video: card rows wrap on portrait */
+  #app .home-video {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .home-video__head {
+    position: static;
+    padding: calc(var(--safe-y) - var(--u) * 4) var(--safe-x) 0
+      var(--content-x);
+  }
+
+  #app .home-video__views {
+    flex-wrap: wrap;
+  }
+
+  #app .home-video__viewport {
+    position: static;
+    margin-top: calc(var(--u) * 12);
+    overflow: visible;
+  }
+
+  #app .home-video__column,
+  #app .home-video__column--native {
+    position: static;
+    padding: 0 var(--safe-x) var(--safe-y) var(--content-x);
+    overflow: visible;
+    transform: none !important;
+  }
+
+  #app .home-video__row {
+    flex-wrap: wrap;
+  }
+
+  #app .home-video__row > * {
+    width: calc(var(--u) * 270);
+    margin-right: calc(var(--u) * 16);
+    margin-bottom: calc(var(--u) * 18);
+  }
+
+  /* About and guest pages */
+  #app .facts__value {
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  #app .facts {
+    grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr);
+    grid-gap: var(--space-2) var(--space-3);
+  }
+
+  #app .settings,
+  #app .about,
+  #app .guest-devices,
+  #app .guest-requests,
+  #app .join-room {
+    max-width: none;
+  }
+
+  #app .guest-devices__item,
+  #app .guest-requests__item {
+    flex-wrap: wrap;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 767px) {
+  :root {
+    --u: calc(100vw / 720);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --u: calc(100vh / 720);
+  }
+
+  #app .home__rows {
+    top: calc(var(--u) * 280);
+  }
+
+  #app .home__hero {
+    top: calc(var(--u) * 40);
+  }
+
+  #app .catalog__row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #app .search__right .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  #app .mine__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  #app .hero__overview {
+    -webkit-line-clamp: 1;
+  }
+}
