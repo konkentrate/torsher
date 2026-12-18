@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0-kon.3 (2026-12-18)
+
+### Bug Fixes
+
+- **tv:** give the showcase a readable phone layout ([2be4389](https://github.com/torsher-app/torsher/commit/2be438935b95541f1e569cb9d971eba7f97fe507))
+
 ## 1.11.0-kon.2 (2026-12-17)
 
 ### Bug Fixes
