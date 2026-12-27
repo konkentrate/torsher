@@ -10,7 +10,11 @@ import {
   watchTogetherInvitation,
 } from '../lib/watchTogether.ts'
 
-import { playbackResume, sourceReturnState } from '../lib/sourceReturn.ts'
+import {
+  playbackResume,
+  sourceReturnRoute,
+  sourceReturnState,
+} from '../lib/sourceReturn.ts'
 import type {
   Continuation,
   LibraryFile,
@@ -96,7 +100,7 @@ import {
 import { usePlayback } from '../composables/usePlayback.ts'
 import { usePlayerTracks } from '../composables/usePlayerTracks.ts'
 import { usePlayerOsd } from '../composables/usePlayerOsd.ts'
-import { useFullscreen } from '../composables/useFullscreen.ts'
+import { usePlayerFullscreen } from '../composables/usePlayerFullscreen.ts'
 import { usePlaybackSpeed } from '../composables/usePlaybackSpeed.ts'
 import { usePlayerArt } from '../composables/usePlayerArt.ts'
 import { useFocus } from '../focus/index.ts'
@@ -158,6 +162,9 @@ import {
 } from '../lib/playbackObservation.ts'
 import { captureTitleViewer, isTitleViewer } from '../titleActions.ts'
 import { heardStudio, unconfirmedStudio } from '../lib/tracks.ts'
+import { useTitleTorrents } from '../composables/useTitleTorrents.ts'
+import type { KnownTorrent } from '../lib/knownTorrents.ts'
+import { knownTorrentRoute } from '../lib/knownTorrents.ts'
 import { lacksSources } from '../serverSources.ts'
 import { session, updatePlayerSettings } from '../session.ts'
 import type { ViewingRestart } from '../lib/viewingRestart.ts'
@@ -266,6 +273,9 @@ function libraryFileOf(season: number, episode: number) {
 // Экран подготовки: кадр, логотип и серия тайтла — если плеер открыт из карточки
 const season = props.season ? Number(props.season) : undefined
 const episode = props.episode ? Number(props.episode) : undefined
+const { torrents: knownTorrents } = useTitleTorrents(
+  computed(() => props.titleId ?? ''),
+)
 // Даже без индексаторов библиотечному видео можно сменить версию.
 const hasLibraryVersions = computed(
   () =>
@@ -290,10 +300,15 @@ const stageTitle = computed(
     ?? '',
 )
 
-const video = ref<HTMLVideoElement>()
 // Корень страницы плеера: его и раскрывает полноэкранный режим. Удаление из
 // DOM при закрытии плеера само выводит браузер из режима
 const root = ref<HTMLElement>()
+const video = ref<HTMLVideoElement>()
+const fullscreen = usePlayerFullscreen({
+  target: root,
+  video,
+  enabled: platform === 'web' && !isWebos(),
+})
 // Ошибка сети — повтор; разбор сегментов не удался — ошибка медиа
 const hls = useHls((kind, detail) => {
   withActivePlayback(() => {
@@ -620,13 +635,6 @@ const osd = usePlayerOsd({
   onSeek: seekTo,
 })
 
-// Полный экран есть только у браузера: оболочки Android TV и webOS
-// открывают витрину во весь экран сами, и кнопка там ничего не меняла бы
-const fullscreen = useFullscreen({
-  enabled: () => platform === 'web' && !isWebos(),
-  target: () => root.value,
-})
-
 const step = computed<StageStep>(() => {
   void now.value
   if (reconnecting.value)
@@ -759,7 +767,20 @@ const upNext = computed(() => {
   if (!next || next.file || !lacksSources() || art.value?.hasAddonStreams)
     return next
 
-  return libraryFileOf(next.season, next.episode) ? next : null
+  return libraryFileOf(next.season, next.episode)
+    || knownTorrents.value.some(
+      item =>
+        item.status === 'resolving'
+        || item.files.some(
+          file =>
+            file.season === next.season
+            && file.episode !== null
+            && next.episode >= file.episode
+            && next.episode <= (file.episodeTo ?? file.episode),
+        ),
+    )
+    ? next
+    : null
 })
 // Видео дошло до конца само, а не оборвалось
 const ended = ref(false)
@@ -1265,6 +1286,8 @@ function onStageGone() {
 // Native bridge не передаёт HTML-размеры, его ошибки приходят отдельно.
 let pictureWaitStarted: number | undefined
 const PICTURE_WAIT_MS = 5000
+const AUDIO_SWITCH_GRACE_MS = 10_000
+let audioSwitchedAt: number | undefined
 function awaitingPicture() {
   const el = video.value
   return (
@@ -1637,6 +1660,45 @@ async function switchToLibrary(
   )
 }
 
+async function switchKnown(
+  item: KnownTorrent,
+  target: { season?: number, episode?: number },
+  choice: SourceChoice,
+) {
+  if (item.torrentId === props.torrentId && !isLibrary) {
+    closePanel()
+    return
+  }
+  if (leaving || !props.titleId)
+    return
+  leaving = true
+  const run = ++launch
+  const context = diagnosticAction(diagnosticContext)
+  const sourceReturn = sourceReturnState(
+    router.currentRoute.value,
+    position.value,
+    viewerPaused,
+  )
+  playerSummary('source_switch')
+  await save('source_switch', context)
+  if (run !== launch)
+    return
+  const route = knownTorrentRoute(props.titleId, item, target)
+  void router.replace({
+    ...route,
+    query: {
+      ...route.query,
+      voice: heardStudio(tracks.audioTrack.value, choice.playingVoice),
+    },
+    state: {
+      diagnostic: { ...context },
+      sourceReturn,
+      sourcePanelReturn: null,
+      resumePlayback: null,
+    },
+  })
+}
+
 function exit(unavailable = false) {
   if (room && leaving)
     return
@@ -1646,6 +1708,7 @@ function exit(unavailable = false) {
   launch++
   leaving = true
   consent.cancel()
+  void fullscreen.exit()
   if (room) {
     void save('exit', diagnosticContext, checkpoint)
     if (!unavailable)
@@ -1671,10 +1734,26 @@ function exit(unavailable = false) {
   player.close()
   save('exit', diagnosticContext, checkpoint)
 
+  const sourceReturn
+    = props.titleId
+      && sourceReturnRoute(router.options.history.state.sourceReturn, props.titleId)
+  if (sourceReturn) {
+    void router.replace(sourceReturn)
+    return
+  }
   goBack(router, () => void router.replace('/'))
 }
 
 function backFromPlayer() {
+  // Before startup, Back cancels the exact manual selection. Once it plays,
+  // Back opens Sources for the new player, matching candidate switches.
+  if (
+    props.titleId
+    && phase.value === 'playing'
+    && sourceReturnRoute(router.options.history.state.sourceReturn, props.titleId)
+  ) {
+    sourcePanelReturn = true
+  }
   if (!sourcePanelReturn || !props.titleId) {
     exit()
     return
@@ -1684,7 +1763,7 @@ function backFromPlayer() {
   void router.replace({
     path: router.currentRoute.value.path,
     query: router.currentRoute.value.query,
-    state: { sourcePanelReturn: null },
+    state: { sourceReturn: null, sourcePanelReturn: null },
     force: true,
   })
   openPanel('source')
@@ -2066,6 +2145,7 @@ async function begin(from: number) {
 
   startAt = from
   pictureWaitStarted = undefined
+  audioSwitchedAt = undefined
   // Новая позиция — новый отсчёт докачанного
   downloadedAtStage = null
   held = false
@@ -2536,9 +2616,13 @@ async function onTracksSelect(id: string) {
       return
     }
   }
-  if (kind === 'audio')
+  if (kind === 'audio') {
+    audioSwitchedAt = Date.now()
     tracks.selectAudio(id)
-  else tracks.selectSubtitles(id)
+  }
+  else {
+    tracks.selectSubtitles(id)
+  }
   closePanel()
 }
 
@@ -2858,6 +2942,22 @@ function onError() {
   })
 }
 
+function currentAudioCodec() {
+  if (tracks.audioTrack.value?.codec)
+    return tracks.audioTrack.value.codec
+  const audio = playback.value?.media?.audio
+  if (!audio?.length)
+    return null
+  const stream = playback.value?.audioStream
+  return (
+    (
+      audio.find(track => track.index === stream)
+      ?? audio.find(track => track.default)
+      ?? audio[0]
+    )?.codec ?? null
+  )
+}
+
 /** Плеер не разобрал данные: повтор или ошибка — по `mediaFailureAction` */
 async function onMediaFailure(failure: PlayerFailure) {
   const attempt = launch
@@ -2875,14 +2975,33 @@ async function onMediaFailure(failure: PlayerFailure) {
     return
   }
 
+  const badPieces = fresh?.badPieces ?? 0
   const cache = fresh?.file.playbackCache
-  const { action, cause } = mediaFailureAction({
-    badPieces: fresh?.badPieces ?? 0,
-    verifiedToEnd:
-      !!props.mediaFileId
+  const verifiedToEnd
+    = !!props.mediaFileId
       || (cache?.sampledAtSeconds === time
         && cache.verifiedToEnd
-        && cache.contiguousEndOffset === fresh?.file.size),
+        && cache.contiguousEndOffset === fresh?.file.size)
+  const allowDecodeFallback
+    = phase.value !== 'playing'
+      || verifiedToEnd
+      || (audioSwitchedAt !== undefined
+        && Date.now() - audioSwitchedAt <= AUDIO_SWITCH_GRACE_MS)
+  if (
+    player.fallbackAudioCodec(
+      currentAudioCodec(),
+      { ...failure, position: time },
+      badPieces,
+      allowDecodeFallback,
+    )
+  ) {
+    relaunch()
+    return
+  }
+
+  const { action, cause } = mediaFailureAction({
+    badPieces,
+    verifiedToEnd,
   })
 
   if (action === 'retry')
@@ -3424,6 +3543,7 @@ onBeforeUnmount(() => {
       :addon-opening="addons.opening.value"
       @select="switchSource"
       @addon="switchAddon"
+      @known="switchKnown"
       @library="switchToLibrary"
       @back="closePanelFromScreen"
     />
@@ -3465,12 +3585,15 @@ onBeforeUnmount(() => {
         :room-busy="openingRoom"
         :transport-locked="!!room && !room.host.value"
         :show-settings="!room"
-        :fullscreen-available="fullscreen.available.value"
+        :fullscreen-available="fullscreen.supported.value"
         :fullscreen="fullscreen.active.value"
         :titled="
           !room
             && !!titleId
-            && (!lacksSources() || art?.hasAddonStreams || hasLibraryVersions)
+            && (!lacksSources()
+              || art?.hasAddonStreams
+              || hasLibraryVersions
+              || knownTorrents.length > 0)
         "
         :series="!room && !!(titleId && season && episode)"
         :source-label="tracks.caption.value ?? ''"

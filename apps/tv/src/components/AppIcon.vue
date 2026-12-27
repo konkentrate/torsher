@@ -7,6 +7,8 @@ import {
   ChevronUp,
   CloudDownload,
   Inbox,
+  Maximize,
+  Minimize,
   Shuffle,
 } from '@lucide/vue'
 import { computed } from 'vue'
@@ -56,6 +58,8 @@ export type IconName
     | 'microphone'
     | 'requests'
     | 'usenet'
+    | 'fullscreen'
+    | 'fullscreenExit'
 
 const props = defineProps<{ name: IconName }>()
 
@@ -73,6 +77,8 @@ const LUCIDE = {
   chevronLeft: ChevronLeft,
   chevronRight: ChevronRight,
   chevronUp: ChevronUp,
+  fullscreen: Maximize,
+  fullscreenExit: Minimize,
   requests: Inbox,
   shuffle: Shuffle,
   usenet: CloudDownload,

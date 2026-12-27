@@ -1683,6 +1683,9 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
         },
       })
       expect(next.statusCode, next.body).toBe(404)
+      db.delete(libraryHiddenProfiles)
+        .where(eq(libraryHiddenProfiles.libraryId, libraryId))
+        .run()
       expect((await start({ device: webos, title })).status).toBe('ready')
     }
     finally {
@@ -2330,13 +2333,20 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
           position: 12.4,
         },
       })
-      const messages = queryLogs({ sources: ['playback'] }).entries.map(
-        entry => entry.message,
+      const playbackEntries = queryLogs({ sources: ['playback'] }).entries
+      const messages = playbackEntries.map(entry => entry.message)
+      const directEntry = playbackEntries.find(
+        entry =>
+          entry.message
+          === `playback ${sessionId}: direct, torrent=${INFO_HASH} file=0, media=mkv h264 ac3, client=owner other`,
       )
 
       expect(reported.statusCode).toBe(200)
       expect(messages).toContain(
         `playback ${sessionId}: direct, torrent=${INFO_HASH} file=0, media=mkv h264 ac3, client=owner other`,
+      )
+      expect(directEntry?.context?.fileBitrate).toBe(
+        Math.round((mkv.length * 8) / 20),
       )
       expect(messages).toContain(
         `playback ${sessionId}: player error unsupported, mediaError=4, detail="PIPELINE_ERROR_DECODE: demuxer", at=12s, badPieces=3`,

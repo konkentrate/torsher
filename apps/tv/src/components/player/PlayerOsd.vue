@@ -58,7 +58,6 @@ const props = defineProps<{
   showSettings?: boolean
   /** Браузер умеет полный экран: в оболочках ТВ кнопки нет */
   fullscreenAvailable?: boolean
-  /** Плеер уже во весь экран */
   fullscreen?: boolean
 }>()
 
@@ -310,22 +309,9 @@ const peersText = computed(() => {
               aria-hidden="true"
             >{{ roomBadge }}</span>
           </ActionButton>
-          <!-- Полный экран и настройки — значками в своём блоке у правого
-               края: кнопки ряда сжимаются до них, но не наезжают -->
-          <template v-if="fullscreenAvailable || showSettings !== false" #end>
-            <ActionButton
-              v-if="fullscreenAvailable"
-              v-focusable
-              icon-only
-              :icon="fullscreen ? 'fullscreenExit' : 'fullscreen'"
-              :label="
-                fullscreen
-                  ? t('player.fullscreenExit')
-                  : t('player.fullscreen')
-              "
-              class="osd__button osd__button--round osd__button--fullscreen"
-              @click="emit('fullscreen')"
-            />
+          <!-- Настройки и полный экран — значками в своём блоке у правого края:
+               кнопки ряда сжимаются до него, но не наезжают -->
+          <template v-if="showSettings !== false || fullscreenAvailable" #end>
             <ActionButton
               v-if="showSettings !== false"
               v-focusable
@@ -334,6 +320,19 @@ const peersText = computed(() => {
               :label="t('player.settings.button')"
               class="osd__button osd__button--round"
               @click="emit('panel', 'settings')"
+            />
+            <ActionButton
+              v-if="fullscreenAvailable"
+              v-focusable
+              icon-only
+              :icon="fullscreen ? 'fullscreenExit' : 'fullscreen'"
+              :label="
+                fullscreen
+                  ? t('player.fullscreen.exit')
+                  : t('player.fullscreen.enter')
+              "
+              class="osd__button osd__button--round"
+              @click="emit('fullscreen')"
             />
           </template>
         </ButtonRow>
@@ -508,8 +507,8 @@ const peersText = computed(() => {
   border-radius: 50%;
 }
 
-.osd__button--fullscreen {
-  margin-right: calc(var(--u) * 18);
+.osd__button--round + .osd__button--round {
+  margin-left: calc(var(--u) * 18);
 }
 
 .osd__button :deep(.action-button__icon) {

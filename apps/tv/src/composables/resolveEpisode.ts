@@ -24,6 +24,8 @@ import {
   episodeFileOf,
 } from '../lib/episodes.ts'
 import { FILES_POLL_INTERVAL_MS, FILES_POLL_LIMIT_MS } from '../lib/files.ts'
+import { getKnownTorrents, knownPlaybackRoute } from '../lib/knownTorrents.ts'
+import type { ScreenRoute } from '../lib/continue.ts'
 import { noteHasSources } from '../serverSources.ts'
 
 /** Серия сериала; у фильма сезона и серии нет */
@@ -35,13 +37,21 @@ export interface EpisodeTarget {
 
 export type ResolveStep = 'searching' | 'connecting'
 
+export type ResolveFailureKind
+  = | 'unsuitable'
+    | 'searchFailed'
+    | 'filesFailed'
+    | 'torrentDownload'
+    | 'sessionConflict'
+
 export type ResolveOutcome
   = | { kind: 'found', file: EpisodeFile }
+    | { kind: 'choice', route: ScreenRoute }
   // `noSources` — искать было негде: на сервере нет источников раздач
     | {
       kind: 'notFound'
       noSources?: boolean
-      failureKind?: 'unsuitable' | 'searchFailed' | 'filesFailed'
+      failureKind?: ResolveFailureKind
     }
     | { kind: 'cancelled' }
     | { kind: 'followUnavailable' | 'followOpenFailed' | 'followUnsupported' }
@@ -310,6 +320,29 @@ export async function resolveEpisode(
   if (picked && picked !== 'failed')
     return { kind: 'found', file: picked }
 
+  try {
+    const available = await getKnownTorrents(target.titleId, target)
+    if (options.cancelled())
+      return { kind: 'cancelled' }
+    const route = knownPlaybackRoute(target.titleId, available.items, target)
+    if (route) {
+      const only
+        = available.items.length === 1 ? available.items[0] : undefined
+      if (only?.status === 'ready' && only.targetFileIndex !== null) {
+        return {
+          kind: 'found',
+          file: { torrentId: only.torrentId, fileIndex: only.targetFileIndex },
+        }
+      }
+      return { kind: 'choice', route }
+    }
+  }
+  catch {
+    return options.cancelled()
+      ? { kind: 'cancelled' }
+      : { kind: 'notFound', failureKind: 'searchFailed' }
+  }
+
   let candidates: SourceCandidate[] = []
   // Спрашиваем сервер и без источников по общему признаку: индексатор могли
   // подключить, пока витрина открыта, а без индексаторов поиск мгновенный
@@ -435,14 +468,29 @@ async function openAndFind(
       )
     ).torrentId
   }
-  catch {
+  catch (error) {
     report(
       options,
       target,
       'source.attempt',
       options.cancelled() ? 'cancelled' : 'open_rejected',
     )
-    return options.cancelled() ? { kind: 'cancelled' } : { kind: 'notFound' }
+    if (options.cancelled())
+      return { kind: 'cancelled' }
+
+    const status = getErrorStatus(error)
+    if (status === 422) {
+      const body = await getErrorBody<{ kind?: string }>(error)
+      if (body?.kind === 'torrent_download_failed')
+        return { kind: 'notFound', failureKind: 'torrentDownload' }
+    }
+    if (status === 409) {
+      const body = await getErrorBody<{ kind?: string }>(error)
+      if (body?.kind === 'torrent_session_conflict')
+        return { kind: 'notFound', failureKind: 'sessionConflict' }
+    }
+
+    return { kind: 'notFound' }
   }
 
   const found = await fileIn(target, torrentId, options, true)

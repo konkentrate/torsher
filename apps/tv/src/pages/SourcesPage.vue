@@ -24,6 +24,8 @@ import {
   withPlaybackCycle,
   withStartPosition,
 } from '../lib/continue.ts'
+import type { KnownTorrent } from '../lib/knownTorrents.ts'
+import { knownTorrentRoute } from '../lib/knownTorrents.ts'
 import { goBack } from '../lib/navigation.ts'
 
 defineOptions({ name: 'SourcesPage' })
@@ -69,7 +71,18 @@ async function openErrorKey(err: unknown) {
     case 422: {
       const body = await getErrorBody<{ kind?: string }>(err)
 
-      return body?.kind === 'candidate_gone' ? 'gone' : 'notPlayable'
+      return body?.kind === 'candidate_gone'
+        ? 'gone'
+        : body?.kind === 'torrent_download_failed'
+          ? 'torrentDownload'
+          : 'notPlayable'
+    }
+    case 409: {
+      const body = await getErrorBody<{ kind?: string }>(err)
+
+      return body?.kind === 'torrent_session_conflict'
+        ? 'sessionConflict'
+        : 'unknown'
     }
     case 503:
       return 'engine'
@@ -244,6 +257,25 @@ async function openAddon(
   }
 }
 
+function playKnown(
+  item: KnownTorrent,
+  target: { season?: number, episode?: number },
+) {
+  cancelOpen()
+  const route = knownTorrentRoute(props.id, item, target)
+  void router.push(
+    withStartPosition(
+      props.download
+        ? {
+            path: `/title/${props.id}/files/${item.torrentId}`,
+            query: { ...route.query, download: '1' },
+          }
+        : route,
+      props.start === '0',
+    ),
+  )
+}
+
 function back() {
   cancelOpen()
   goBack(router)
@@ -265,6 +297,7 @@ function back() {
       @select="open"
       @addon="openAddon"
       @library="playLibrary"
+      @known="playKnown"
       @back="back"
     />
     <AppToast :message="openError" @hide="openError = ''" />

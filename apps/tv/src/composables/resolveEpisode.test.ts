@@ -3,6 +3,7 @@ import { createApiClient } from '@torsher/api-client'
 import { resolveEpisode } from './resolveEpisode.ts'
 
 const mocks = vi.hoisted(() => ({
+  getTitleTorrents: vi.fn(),
   open: vi.fn(),
   files: vi.fn(),
   sources: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock('../api.ts', () => ({
       getTitleFiles: mocks.files,
       getTitleSources: mocks.sources,
       openFollowPick: mocks.follow,
+      getTitleTorrents: mocks.getTitleTorrents,
     },
   },
 }))
@@ -27,6 +29,7 @@ vi.mock('../serverSources.ts', () => ({ noteHasSources: vi.fn() }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  mocks.getTitleTorrents.mockResolvedValue({ items: [] })
   mocks.files.mockResolvedValue({
     status: 'ready',
     files: [
@@ -354,3 +357,76 @@ it('keeps follow-ready file-list failures in its existing retryable outcome', as
     file: { torrentId: 'follow-pack', fileIndex: 5 },
   })
 })
+
+it('opens a manual release without asking an indexer', async () => {
+  mocks.getTitleTorrents.mockResolvedValue({
+    items: [{ torrentId: 'manual', status: 'ready', targetFileIndex: 9 }],
+  })
+  expect(
+    await resolveEpisode(
+      { titleId: 'show', season: 2, episode: 6 },
+      { cancelled: () => false },
+    ),
+  ).toEqual({ kind: 'found', file: { torrentId: 'manual', fileIndex: 9 } })
+  expect(mocks.sources).not.toHaveBeenCalled()
+  expect(mocks.open).not.toHaveBeenCalled()
+})
+it('does not choose an arbitrary manually added version', async () => {
+  mocks.getTitleTorrents.mockResolvedValue({
+    items: [
+      { torrentId: 'one', status: 'ready', targetFileIndex: 1 },
+      { torrentId: 'two', status: 'ready', targetFileIndex: 2 },
+    ],
+  })
+  expect(
+    await resolveEpisode(
+      { titleId: 'show', season: 2, episode: 6 },
+      { cancelled: () => false },
+    ),
+  ).toEqual({
+    kind: 'choice',
+    route: {
+      path: '/title/show/sources',
+      query: { season: '2', episode: '6' },
+    },
+  })
+  expect(mocks.sources).not.toHaveBeenCalled()
+})
+
+it.each([
+  [422, 'torrent_download_failed', 'torrentDownload'],
+  [409, 'torrent_session_conflict', 'sessionConflict'],
+] as const)(
+  'surfaces %i %s as %s failureKind for explicit candidate',
+  async (status, kind, failureKind) => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ message: 'error', kind }), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    )
+    try {
+      const client = createApiClient({
+        baseUrl: 'http://test.invalid',
+        getErrorMode: () => 'silent',
+        onSessionExpired: () => {},
+        onError: () => {},
+        onFatal: () => {},
+      })
+      mocks.open.mockImplementation(() =>
+        client.titles.postTitleOpen('show', { candidateId: 'cand-1' }),
+      )
+      expect(
+        await resolveEpisode(
+          { titleId: 'show', season: 2, episode: 6 },
+          { candidateId: 'cand-1', cancelled: () => false },
+        ),
+      ).toEqual({ kind: 'notFound', failureKind })
+    }
+    finally {
+      vi.unstubAllGlobals()
+    }
+  },
+)

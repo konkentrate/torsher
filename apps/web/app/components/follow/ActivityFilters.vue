@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import FilterBar from '~/components/FilterBar.vue'
+import FilterBar from '~/components/shell/FilterBar.vue'
 import { ACTIVITY_KINDS } from '~/composables/useFollowActivity'
 
 defineProps<{
@@ -61,70 +61,72 @@ function onTab(value: unknown) {
 </script>
 
 <template>
-  <FilterBar :label="t('panel.follow.activity.filters')">
-    <template #filters>
-      <ToggleGroup
-        type="single"
-        :spacing="1"
-        :model-value="tab"
-        class="shrink-0"
-        :aria-label="t('panel.follow.activity.tabsLabel')"
-        @update:model-value="onTab"
+  <FilterBar :label="t('panel.follow.activity.filters')" stack-below="md">
+    <ToggleGroup
+      type="single"
+      :spacing="1"
+      :model-value="tab"
+      class="shrink-0"
+      :aria-label="t('panel.follow.activity.tabsLabel')"
+      @update:model-value="onTab"
+    >
+      <ToggleGroupItem
+        v-for="item in tabs"
+        :key="item"
+        :value="item"
+        class="h-9 gap-1.5 border border-transparent px-2.5 text-[13px] font-normal text-muted-foreground hover:bg-transparent data-[state=on]:border-border data-[state=on]:bg-accent data-[state=on]:text-foreground sm:h-7"
       >
-        <ToggleGroupItem
-          v-for="item in tabs"
-          :key="item"
-          :value="item"
-          class="h-9 gap-1.5 border border-transparent px-2.5 text-[13px] font-normal text-muted-foreground hover:bg-transparent data-[state=on]:border-border data-[state=on]:bg-accent data-[state=on]:text-foreground sm:h-7"
-        >
-          {{ t(`panel.follow.activity.tabs.${item}`) }}
-          <span
-            v-if="counts[item] !== undefined"
-            class="text-muted-foreground/70 tabular-nums"
-          >{{ counts[item] }}</span>
-        </ToggleGroupItem>
-      </ToggleGroup>
-    </template>
+        {{ t(`panel.follow.activity.tabs.${item}`) }}
+        <span
+          v-if="counts[item] !== undefined"
+          class="text-muted-foreground/70 tabular-nums"
+        >{{ counts[item] }}</span>
+      </ToggleGroupItem>
+    </ToggleGroup>
 
-    <Select v-if="tab === 'history'" v-model="kindModel">
-      <SelectTrigger
-        class="min-w-0 flex-1 text-[13px] sm:w-40 sm:flex-none"
-        :aria-label="t('panel.follow.activity.kind')"
-      >
-        <SelectValue>
-          {{
-            kindModel === ALL
-              ? t("panel.follow.activity.allKinds")
-              : t(`panel.follow.activity.kinds.${kindModel}`)
-          }}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem :value="ALL">
-          {{ t("panel.follow.activity.allKinds") }}
-        </SelectItem>
-        <SelectItem v-for="item in ACTIVITY_KINDS" :key="item" :value="item">
-          {{ t(`panel.follow.activity.kinds.${item}`) }}
-        </SelectItem>
-      </SelectContent>
-    </Select>
-    <Select v-model="followModel">
-      <SelectTrigger
-        class="min-w-0 flex-1 text-[13px] sm:w-56 sm:flex-none"
-        :aria-label="t('panel.follow.activity.titleFilter')"
-      >
-        <SelectValue>
-          {{ followName }}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem :value="ALL">
-          {{ t("panel.follow.activity.allTitles") }}
-        </SelectItem>
-        <SelectItem v-for="item in options" :key="item.id" :value="item.id">
-          {{ item.name }}
-        </SelectItem>
-      </SelectContent>
-    </Select>
+    <template #controls>
+      <Select v-if="tab === 'history'" v-model="kindModel">
+        <SelectTrigger
+          size="sm"
+          class="min-w-0 flex-1 text-[13px] data-[size=sm]:h-8 sm:data-[size=sm]:h-7 md:w-40 md:flex-none"
+          :aria-label="t('panel.follow.activity.kind')"
+        >
+          <SelectValue>
+            {{
+              kindModel === ALL
+                ? t("panel.follow.activity.allKinds")
+                : t(`panel.follow.activity.kinds.${kindModel}`)
+            }}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem :value="ALL">
+            {{ t("panel.follow.activity.allKinds") }}
+          </SelectItem>
+          <SelectItem v-for="item in ACTIVITY_KINDS" :key="item" :value="item">
+            {{ t(`panel.follow.activity.kinds.${item}`) }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <Select v-model="followModel">
+        <SelectTrigger
+          size="sm"
+          class="min-w-0 flex-1 text-[13px] data-[size=sm]:h-8 sm:data-[size=sm]:h-7 md:w-56 md:flex-none"
+          :aria-label="t('panel.follow.activity.titleFilter')"
+        >
+          <SelectValue>
+            {{ followName }}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem :value="ALL">
+            {{ t("panel.follow.activity.allTitles") }}
+          </SelectItem>
+          <SelectItem v-for="item in options" :key="item.id" :value="item.id">
+            {{ item.name }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </template>
   </FilterBar>
 </template>

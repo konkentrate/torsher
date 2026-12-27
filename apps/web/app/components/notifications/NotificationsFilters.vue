@@ -3,7 +3,7 @@ import type { FeedGroup } from '~/lib/notifications'
 import { useI18n } from 'vue-i18n'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import FilterBar from '~/components/FilterBar.vue'
+import FilterBar from '~/components/shell/FilterBar.vue'
 import { FEED_GROUPS } from '~/lib/notifications'
 
 defineProps<{
@@ -31,8 +31,7 @@ function onGroup(value: unknown) {
 
 <template>
   <FilterBar :label="t('panel.notifications.feed.filtersLabel')">
-    <template #filters>
-      <ToggleGroup
+    <ToggleGroup
         type="single"
         :spacing="1"
         :model-value="group ?? ALL"
@@ -51,14 +50,14 @@ function onGroup(value: unknown) {
           {{ t(`panel.notifications.feed.groups.${item}`) }}
         </ToggleGroupItem>
       </ToggleGroup>
-    </template>
-
-    <Toggle v-model="unreadOnly" class="w-full justify-center sm:ml-auto sm:w-auto" :class="CHIP">
-      {{ t("panel.notifications.feed.unread") }}
+    <template #controls>
+      <Toggle v-model="unreadOnly" class="w-full justify-center sm:ml-auto sm:w-auto" :class="CHIP">
+        {{ t("panel.notifications.feed.unread") }}
       <span
         v-if="unreadCount !== undefined && !group"
         class="text-muted-foreground/70 tabular-nums"
       >{{ unreadCount }}</span>
-    </Toggle>
+      </Toggle>
+    </template>
   </FilterBar>
 </template>

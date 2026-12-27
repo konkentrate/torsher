@@ -50,10 +50,10 @@ The showcase is made for a TV remote, and a mouse and keyboard work as well:
 
 Digits type a profile PIN. On a touch screen, a tap selects and a long tap opens the actions, like a right-click.
 
-For a TV-like picture on a computer, switch the browser to full screen. The browser showcase also supports [Watch Together](/docs/watch/showcase#watch-together) for synchronized library playback. More about sections and the player: [Showcase and remote](/docs/watch/showcase).
+For a TV-like picture on a computer, switch the browser to full screen, or use the <Ui k="player.fullscreen.enter" /> / <Ui k="player.fullscreen.exit" /> button in the browser player controls. The browser showcase also supports [Watch Together](/docs/watch/showcase#watch-together) for synchronized library playback. More about sections and the player: [Showcase and remote](/docs/watch/showcase).
 
 ::: info On a phone
-The showcase adapts to phone screens in portrait and landscape: text and controls are scaled for touch, and multi-column screens collapse into a single scrollable layout. Use the [panel](/docs/panel/overview) for server administration and entering codes.
+The showcase adapts to phone screens in portrait and landscape: text and controls are scaled for touch, and multi-column screens collapse into a single scrollable layout. Use the [panel](/docs/panel/overview) for server administration and entering codes. Entering <Ui k="player.fullscreen.enter" /> in the player locks mobile browsers that support it to landscape orientation until you exit fullscreen.
 :::
 
 ## What plays directly and what the server converts

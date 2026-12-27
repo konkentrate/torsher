@@ -1,4 +1,5 @@
 import { historySource } from '../services/sources/history.ts'
+import { knownTitleTorrents as listKnownTitleTorrents } from '../services/sources/known.ts'
 import { episodeSkips } from '../services/diagnostics/episodes.ts'
 import { rankDecisiveKey } from '../services/sources/rank.ts'
 import type { DiagnosticContext } from '../services/diagnostics/index.ts'
@@ -17,12 +18,13 @@ import { localTitleImage } from '../services/library/images.ts'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import type { EngineTorrentState } from '../services/engine/index.ts'
 import type { RankedRelease, TitleSources } from '../services/sources/index.ts'
-import { messageResponse } from '../dto/common.ts'
+import { conflictResponse, messageResponse } from '../dto/common.ts'
 import { insufficientStorageResponse } from '../dto/playback.ts'
 import { engineUnavailableResponse } from '../dto/torrents.ts'
 import {
   cancelTitleDownloadQuery,
   downloadTitle as downloadTitleBody,
+  knownTitleTorrents,
   markWatched as markWatchedBody,
   openTitle,
   pinTitleVoice,
@@ -38,6 +40,7 @@ import {
   titleProgressQuery,
   titleSources,
   titleSourcesQuery,
+  titleTorrentsQuery,
   titleWatch,
   upNext,
   upNextQuery,
@@ -398,7 +401,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
           200: titleWatch,
           202: titleWatch,
           400: messageResponse,
-          409: messageResponse,
+          409: conflictResponse,
           ...guardResponses,
           ...tmdbResponses,
           422: watchErrorResponse,
@@ -680,7 +683,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
         response: {
           200: titleOpen,
           400: messageResponse,
-          409: messageResponse,
+          409: conflictResponse,
           ...guardResponses,
           ...tmdbResponses,
           422: watchErrorResponse,
@@ -722,6 +725,37 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
         rankingLinkOrigin: 'client',
       })
       return result
+    },
+  )
+
+  app.get(
+    '/:id/torrents',
+    {
+      schema: {
+        operationId: 'getTitleTorrents',
+        tags: ['Titles'],
+        params: titleParams,
+        querystring: titleTorrentsQuery,
+        response: {
+          200: knownTitleTorrents,
+          404: messageResponse,
+          ...guardResponses,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!parseCatalogId(request.params.id))
+        return reply.code(404).send({ message: 'Title not found' })
+      const { season, episode } = request.query
+      const live = await liveTorrents()
+      return listKnownTitleTorrents(
+        request.profileId,
+        request.params.id,
+        season !== undefined && episode !== undefined
+          ? { season: Number(season), episode: Number(episode) }
+          : undefined,
+        live,
+      )
     },
   )
 
@@ -859,7 +893,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
           200: titleDownloadStart,
           202: titleDownloadStart,
           400: messageResponse,
-          409: messageResponse,
+          409: conflictResponse,
           ...guardResponses,
           ...tmdbResponses,
           422: watchErrorResponse,
