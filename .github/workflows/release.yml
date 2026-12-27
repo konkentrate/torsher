@@ -39,7 +39,7 @@ jobs:
             exit 1
           fi
           echo "version=$package" >> "$GITHUB_OUTPUT"
-          # Personal fork builds are <upstream>-kon or <upstream>-kon.<n>: a
+          # Personal fork builds use the monotonic 2.0.0-kon.<n> line: a
           # stable build for signing and the APK, but never upstream's
           # `latest`, and there is no site or webOS app to ship
           case "$package" in

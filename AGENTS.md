@@ -18,15 +18,15 @@ The single source of truth is `apps/server/package.json` → `version`. The
 release tag is `v{version}`, and CI fails when a tag and the package version
 disagree.
 
-Fork scheme: **`<upstream version>-kon.<n>`**, e.g. `1.11.0-kon.3`.
+Fork scheme: **`2.0.0-kon.<n>`**, starting with `2.0.0-kon.1`.
 
-- The base is the upstream release the branch is actually synced to — the tag
-  at `git merge-base HEAD origin/main`, never a hand-typed number. After
-  merging upstream `v1.12.0`, the fork's next release is `1.12.0-kon.1`.
-- `<n>` counts fork releases on that same upstream base: `1.11.0-kon.1`,
-  `1.11.0-kon.2`, … It resets to `1` when the upstream base moves.
-- Fork releases never invent their own major/minor/patch. A fork-only feature
-  or fix does not consume an upstream version number.
+- The `2.x` prefix intentionally sorts above every previously published `1.x`
+  upstream and legacy fork version.
+- `<n>` is a fork-wide counter that increments on every release and never
+  resets when upstream changes.
+- Fork versions no longer mirror upstream's major/minor/patch; the product
+  version is a monotonic fork line so container and Android updates sort above
+  the historical releases.
 
 ### Releasing
 
@@ -35,20 +35,20 @@ pnpm release:kon --dry-run   # show base, next version, files to change
 pnpm release:kon             # commit, annotate tag, push
 ```
 
-`scripts/release-kon.sh` derives the base and counter from git, then calls
-bumpy with `--type custom`. **Never run a plain `pnpm release`**: the
+`scripts/release-kon.sh` increments the highest `v2.0.0-kon.<n>` tag, then
+calls bumpy with `--type custom`. **Never run a plain `pnpm release`**: the
 `conventional` bump type (`bumpy release`) computes the next version from the
-commit log and silently drops the `-kon` suffix (`1.11.0-kon` → `1.12.0`).
+commit log and silently drops the `-kon` suffix.
 
 Pushing the tag starts `.github/workflows/release.yml`, which publishes the
 image, the Android APK and the GitHub release.
 
 ### Legacy tags
 
-`v1.11.0-kon`, `v1.11.1-kon` … `v1.16.0-kon` predate this scheme; the fork
-line restarts at `v1.11.0-kon.1`. They stay published — never delete or re-tag
-a released version. Because semver sorts every `1.11.x-kon.*` below
-`1.16.0-kon`, anything ordered by semver alone treats the new line as older:
+All existing `v1.*` fork tags, including the earlier `v1.11.0-kon.1` through
+`v1.11.0-kon.3` line, remain published — never delete or re-tag a released
+version. The new `v2.0.0-kon.N` line sorts above every one of them under
+SemVer:
 
 - containers: harmless, `:beta` plus `io.containers.autoupdate=registry` pulls
   whatever the tag points at;
@@ -77,9 +77,9 @@ mounted workspace behave as the `agent` user.
 
 `apps/tv-shell-android/app/build.gradle.kts` folds the fork counter into
 `versionCode` (`major*10_000_000 + minor*100_000 + patch*1_000 + kon`) because
-the version alone stops growing while the upstream base is unchanged, and
-Android installs an update only over a higher code. Keep that formula in step
-with the `<upstream>-kon.<n>` scheme.
+the fork counter distinguishes releases, and Android installs an update only
+with a higher code. Keep that formula in step with the monotonic
+`2.0.0-kon.<n>` scheme.
 
 ## CI rules for `-kon` versions
 

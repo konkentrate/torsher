@@ -9,10 +9,9 @@ plugins {
 // Версия APK — версия продукта: один тег выпускает образ, IPK и APK
 val productVersion = (JsonSlurper().parse(rootDir.resolve("../server/package.json")) as Map<*, *>)["version"] as String
 
-// Форк выпускается как <upstream>-kon.<n>: сама версия при том же upstream не
-// растёт, а Android ставит обновление только поверх большего versionCode —
-// поэтому счётчик форка входит в код. Пределы: minor < 100, patch < 1000,
-// счётчик < 1000, major < 210 (максимум Android — 2 100 000 000)
+// Форк выпускается как 2.0.0-kon.<n>: глобальный счётчик входит в код версии,
+// чтобы Android всегда видел следующий APK как обновление. Пределы: minor < 100,
+// patch < 1000, счётчик < 1000, major < 210 (максимум Android — 2 100 000 000)
 fun versionCodeOf(version: String): Int {
     val (major, minor, patch) = version.substringBefore('-').split('.').map(String::toInt)
     val fork = Regex("-kon\\.(\\d+)$").find(version)?.groupValues?.get(1)?.toInt() ?: 0
