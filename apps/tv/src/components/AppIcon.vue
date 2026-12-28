@@ -58,8 +58,6 @@ export type IconName
     | 'microphone'
     | 'requests'
     | 'usenet'
-    | 'fullscreen'
-    | 'fullscreenExit'
 
 const props = defineProps<{ name: IconName }>()
 
