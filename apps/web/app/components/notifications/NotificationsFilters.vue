@@ -32,31 +32,35 @@ function onGroup(value: unknown) {
 <template>
   <FilterBar :label="t('panel.notifications.feed.filtersLabel')">
     <ToggleGroup
-        type="single"
-        :spacing="1"
-        :model-value="group ?? ALL"
-        class="shrink-0"
-        @update:model-value="onGroup"
+      type="single"
+      :spacing="1"
+      :model-value="group ?? ALL"
+      class="shrink-0"
+      @update:model-value="onGroup"
+    >
+      <ToggleGroupItem :value="ALL" :class="CHIP">
+        {{ t("panel.notifications.feed.all") }}
+      </ToggleGroupItem>
+      <ToggleGroupItem
+        v-for="item in FEED_GROUPS"
+        :key="item"
+        :value="item"
+        :class="CHIP"
       >
-        <ToggleGroupItem :value="ALL" :class="CHIP">
-          {{ t("panel.notifications.feed.all") }}
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          v-for="item in FEED_GROUPS"
-          :key="item"
-          :value="item"
-          :class="CHIP"
-        >
-          {{ t(`panel.notifications.feed.groups.${item}`) }}
-        </ToggleGroupItem>
-      </ToggleGroup>
+        {{ t(`panel.notifications.feed.groups.${item}`) }}
+      </ToggleGroupItem>
+    </ToggleGroup>
     <template #controls>
-      <Toggle v-model="unreadOnly" class="w-full justify-center sm:ml-auto sm:w-auto" :class="CHIP">
+      <Toggle
+        v-model="unreadOnly"
+        class="w-full justify-center sm:ml-auto sm:w-auto"
+        :class="CHIP"
+      >
         {{ t("panel.notifications.feed.unread") }}
-      <span
-        v-if="unreadCount !== undefined && !group"
-        class="text-muted-foreground/70 tabular-nums"
-      >{{ unreadCount }}</span>
+        <span
+          v-if="unreadCount !== undefined && !group"
+          class="text-muted-foreground/70 tabular-nums"
+        >{{ unreadCount }}</span>
       </Toggle>
     </template>
   </FilterBar>

@@ -282,8 +282,7 @@
     right: auto;
     bottom: auto;
     left: auto;
-    padding: calc(var(--u) * 26) var(--safe-x) var(--safe-y)
-      var(--content-x);
+    padding: calc(var(--u) * 26) var(--safe-x) var(--safe-y) var(--content-x);
     overflow: visible;
   }
 
@@ -324,8 +323,7 @@
   #app .mine__left {
     position: static;
     width: auto;
-    padding: calc(var(--safe-y) - var(--u) * 4) var(--safe-x) 0
-      var(--content-x);
+    padding: calc(var(--safe-y) - var(--u) * 4) var(--safe-x) 0 var(--content-x);
   }
 
   #app .mine__heading {
@@ -346,8 +344,7 @@
 
   #app .mine__right {
     position: static;
-    padding: calc(var(--space-2)) var(--safe-x) var(--safe-y)
-      var(--content-x);
+    padding: calc(var(--space-2)) var(--safe-x) var(--safe-y) var(--content-x);
   }
 
   #app .mine-section {
@@ -418,8 +415,7 @@
 
   #app .title__head {
     height: auto;
-    padding: calc(var(--u) * 140) var(--safe-x) calc(var(--u) * 20)
-      var(--content-x);
+    padding: calc(var(--u) * 140) var(--safe-x) calc(var(--u) * 20) var(--content-x);
   }
 
   #app .title__info {
@@ -489,8 +485,7 @@
   #app .person__head {
     display: block;
     height: auto;
-    padding: calc(var(--u) * 140) var(--safe-x) calc(var(--u) * 20)
-      var(--content-x);
+    padding: calc(var(--u) * 140) var(--safe-x) calc(var(--u) * 20) var(--content-x);
   }
 
   #app .person__photo {
@@ -558,8 +553,7 @@
 
   #app .sources__main {
     position: static;
-    padding: calc(var(--u) * 28) var(--safe-x) var(--safe-y)
-      var(--content-x);
+    padding: calc(var(--u) * 28) var(--safe-x) var(--safe-y) var(--content-x);
   }
 
   #app .sources__list {
@@ -601,8 +595,7 @@
     bottom: auto;
     left: auto;
     min-height: 100vh;
-    padding: calc(var(--u) * 120) var(--safe-x) var(--safe-y)
-      var(--content-x);
+    padding: calc(var(--u) * 120) var(--safe-x) var(--safe-y) var(--content-x);
   }
 
   #app .files__list {
@@ -656,8 +649,7 @@
 
   #app .home-video__head {
     position: static;
-    padding: calc(var(--safe-y) - var(--u) * 4) var(--safe-x) 0
-      var(--content-x);
+    padding: calc(var(--safe-y) - var(--u) * 4) var(--safe-x) 0 var(--content-x);
   }
 
   #app .home-video__views {

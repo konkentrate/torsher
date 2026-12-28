@@ -672,8 +672,6 @@
     "connectingPeersHint": "已找到节点，但尚未建立连接。请等待或选择其他资源。",
     "retry": "重试",
     "back": "返回",
-    "fullscreen": "全屏",
-    "fullscreenExit": "退出全屏",
     "fromStart": "从头开始",
     "errors": {
       "unauthorized": {

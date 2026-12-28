@@ -79,7 +79,7 @@ jobs:
 
       - run: >-
           docker run --rm -v "$PWD":/src -w /src/engine torsher-rasterbar-dev
-          bash -lc 'test -z "$(gofmt -l .)" && go vet ./... && go test ./rasterbar/ -count=1 && go build -buildvcs=false -o /dev/null ./cmd/torsher-engine'
+          bash -c 'test -z "$(gofmt -l .)" && go vet ./... && go test ./rasterbar/ -count=1 && go build -buildvcs=false -o /dev/null ./cmd/torsher-engine'
 
   android:
     needs: changes

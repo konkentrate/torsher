@@ -262,12 +262,7 @@ html.tv {
     font-size: 0.8125rem;
   }
 
-  :where(
-    [class~='text-[9px]'],
-    [class~='text-[10px]'],
-    [class~='text-[10.5px]'],
-    [class~='text-[11px]']
-  ) {
+  :where([class~='text-[9px]'], [class~='text-[10px]'], [class~='text-[10.5px]'], [class~='text-[11px]']) {
     font-size: 12px;
   }
 
